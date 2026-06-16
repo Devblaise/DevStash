@@ -1,6 +1,6 @@
 # Current Feature
 
-**Dashboard UI — Phase 1** — Scaffold the dashboard layout and shell. Phase 1 of 3 for the dashboard UI. See `@context/features/dashboard-phase-1-spec.md`.
+**Dashboard UI — Phase 2** — Build the real, collapsible sidebar with navigation. Phase 2 of 3 for the dashboard UI. See `@context/features/dashboard-phase-2-spec.md`.
 
 ## Status
 
@@ -8,19 +8,20 @@ Completed
 
 ## Goals
 
-- Initialize ShadCN UI and install the components needed for the dashboard
-- Add a `/dashboard` route
-- Build the main dashboard layout and any global styles
-- Dark mode by default
-- Top bar with search and a "New Item" button (display only — no functionality yet)
-- Placeholder sidebar and main area: just an `h2` reading "Sidebar" and "Main" for now
+- Collapsible sidebar (drawer icon to open/close on desktop)
+- Always a drawer on mobile view
+- Item types listed with links to `/items/TYPE` (e.g. `/items/snippets`)
+- Favorite collections section
+- Most recent collections section
+- User avatar area at the bottom of the sidebar
 
 ## Notes
 
-- This is layout/scaffolding only — wiring up data and interactivity comes in phases 2 and 3.
+- Replaces the Phase 1 placeholder sidebar with a real one; uses shadcn `sidebar` (collapsible + mobile sheet + trigger) and `avatar`.
+- Data is imported directly from `@src/lib/mock-data.ts` until the database exists.
+- `/items/TYPE` routes don't exist yet (built in a later phase) — these are nav links for now.
 - Use `@context/screenshots/dashboard-ui-main.png` as the visual reference (does not need to be exact).
-- Mock data lives in `@src/lib/mock-data.ts`.
-- Related: `@context/features/dashboard-phase-2-spec.md`, `@context/features/dashboard-phase-3-spec.md`.
+- Related: `@context/features/dashboard-phase-1-spec.md`, `@context/features/dashboard-phase-3-spec.md`.
 
 ## History
 
@@ -28,3 +29,4 @@ Completed
 
 - **2026-06-16 — Initial setup**: Scaffolded the Next.js (React 19) + TypeScript project, configured Tailwind CSS v4, ESLint (flat config), and project tooling. Added context files (`project-overview.md`, `coding-standards.md`, `ai-interaction.md`, `current-feature.md`) and `CLAUDE.md`. Cleaned out default Create Next App boilerplate (removed starter SVGs, reset `page.tsx` and `globals.css`).
 - **2026-06-16 — Dashboard UI Phase 1 (Completed)**: Initialized ShadCN UI (Tailwind v4, `components.json`, dark theme tokens) and added `button` + `input` components. Built the `/dashboard` route with a full-width header divided into a logo cell (DevStash brand, aligned over the sidebar), a display-only search input, and "New Item" + "Log in" buttons. Added placeholder `Sidebar` ("Sidebar") and main area ("Main"). Dark mode on by default via the `dark` class on `<html>`; updated app metadata to DevStash. Build and lint pass; verified `/dashboard` renders.
+- **2026-06-16 — Dashboard UI Phase 2 (Completed)**: Replaced the placeholder sidebar with a real collapsible `AppSidebar` (shadcn `sidebar`/`sheet`/`avatar` — drawer toggle on desktop, sheet overlay on mobile). Sidebar (matching `dashboard-ui-main.png`): green brand mark, green "New Item" CTA, main nav (All Items with count, Favorites, Recently Used), Types section linking to `/items/TYPE`, a Collections section with item-count badges, an Upgrade-to-Pro card, and a user avatar area at the bottom. Fixed a dark-mode bug: a circular `--font-sans: var(--font-sans)` in `globals.css` was dropping the whole theme block, so colors fell back to browser defaults — pointed the font tokens at the Next font variables. Also fixed a lint error in shadcn's generated `use-mobile.ts`. Build and lint pass; verified rendering via headless screenshots.
