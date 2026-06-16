@@ -4,7 +4,7 @@ import { Database } from "lucide-react";
 export function Brand() {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <div className="flex size-7 items-center justify-center rounded-md bg-emerald-600 text-white">
         <Database className="size-4" />
       </div>
       <div className="flex flex-col leading-tight">
