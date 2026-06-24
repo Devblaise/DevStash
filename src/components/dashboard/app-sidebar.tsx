@@ -3,21 +3,14 @@ import {
   Boxes,
   ChevronRight,
   Clock,
-  Code,
-  File,
-  FileText,
   Folder,
-  Image,
-  Link as LinkIcon,
-  MessageSquare,
   Plus,
   Sparkles,
   Star,
-  Terminal,
-  type LucideIcon,
 } from "lucide-react";
 
 import { Brand } from "@/components/dashboard/brand";
+import { TypeIcon } from "@/components/dashboard/type-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,17 +32,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { collections, currentUser, items, itemTypes } from "@/lib/mock-data";
-
-// Maps the lucide icon names stored in mock data to their components.
-const typeIcons: Record<string, LucideIcon> = {
-  Code,
-  MessageSquare,
-  FileText,
-  Terminal,
-  File,
-  Image,
-  Link: LinkIcon,
-};
 
 const mainNav = [
   { title: "All Items", href: "/dashboard", icon: Boxes, badge: items.length },
@@ -108,17 +90,14 @@ export function AppSidebar() {
           <SidebarGroupLabel>Types</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {itemTypes.map((type) => {
-                const Icon = typeIcons[type.icon] ?? Folder;
-                return (
-                  <SidebarMenuItem key={type.id}>
-                    <SidebarMenuButton render={<Link href={typeHref(type.name)} />}>
-                      <Icon style={{ color: type.color }} />
-                      <span>{type.name}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+              {itemTypes.map((type) => (
+                <SidebarMenuItem key={type.id}>
+                  <SidebarMenuButton render={<Link href={typeHref(type.name)} />}>
+                    <TypeIcon name={type.icon} color={type.color} />
+                    <span>{type.name}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
