@@ -1,6 +1,6 @@
 # Current Feature
 
-**Dashboard UI — Phase 3** — Build the main content area on the right. Phase 3 of 3 for the dashboard UI. See `@context/features/dashboard-phase-3-spec.md`.
+**Database — Prisma + Neon PostgreSQL** — Set up Prisma ORM (v7) against a serverless Neon Postgres database. See `@context/features/database-spec.md`.
 
 ## Status
 
@@ -8,20 +8,22 @@ Completed
 
 ## Goals
 
-Based on `@context/screenshots/dashboard-ui-main.png`, the main content area (right of the sidebar) should include:
-
-- **Header**: page title ("All Items") with a summary line (e.g. "N items across M collections"), plus a display-only Filters button and a grid/list view toggle.
-- **4 stats cards** at the top: total items, total collections, favorite items, favorite collections (an addition — not in the screenshot).
-- **Recent collections**: a horizontal row of collection cards, each with a colored icon, name, short description, and item-count badge.
-- **Pinned items**: a section of item cards for pinned items.
-- **Recent items (10)**: a responsive grid of item cards. Each card shows the type badge, favorite + pin indicators, title, description, a content preview (monospaced code block for snippets/commands), tags, and a footer with the collection name and last-updated time.
+- Install and initialize **Prisma 7** (review the v7 upgrade guide first — it has breaking changes).
+- Connect to **Neon PostgreSQL** (serverless), using a **development branch** in `DATABASE_URL`.
+- Create the initial schema from the data models in `@context/project-overview.md` (User, Item, ItemType, Collection, Tag, ItemTag) — expected to evolve.
+- Include the **NextAuth/Auth.js adapter models**: `Account`, `Session`, `VerificationToken`.
+- Add appropriate **indexes** and **cascade deletes** (matching the project-overview schema).
+- Add a Prisma client singleton (e.g. `@src/lib/prisma.ts`) for use in server components/actions.
+- Create the **initial migration** with `prisma migrate dev` (do NOT `db push`).
 
 ## Notes
 
-- Builds the `/dashboard` main content (the area currently showing the "Main" placeholder).
-- Data is imported directly from `@src/lib/mock-data.ts` until the database exists.
-- Use `@context/screenshots/dashboard-ui-main.png` as the visual reference (does not need to be exact); the 4 stats cards are not in the screenshot.
-- Related: `@context/features/dashboard-phase-1-spec.md`, `@context/features/dashboard-phase-2-spec.md`.
+- **Prisma 7 has breaking changes** — read the upgrade guide (https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7) and the Postgres quickstart (https://www.prisma.io/docs/getting-started/prisma-orm/quickstart/prisma-postgres) before implementing. Fetch latest docs (Prisma 7 is past the knowledge cutoff).
+- **Migrations only**: we use a dev branch (in `DATABASE_URL`) and a separate production branch. ALWAYS create migrations; never push directly unless explicitly told to.
+- Per coding standards: use `prisma migrate dev` for schema changes, run `prisma migrate status` before committing, and `prisma migrate deploy` on production deploys.
+- This is schema/setup only — wiring the dashboard to real data (replacing `@src/lib/mock-data.ts`) and auth come in later features.
+- Requires Neon connection credentials (`DATABASE_URL`) — will need these from the user / `.env`.
+- Reference: `@context/features/database-spec.md`, `@context/project-overview.md`, `@context/coding-standards.md`.
 
 ## History
 
@@ -32,3 +34,4 @@ Based on `@context/screenshots/dashboard-ui-main.png`, the main content area (ri
 - **2026-06-16 — Dashboard UI Phase 2 (Completed)**: Replaced the placeholder sidebar with a real collapsible `AppSidebar` (shadcn `sidebar`/`sheet`/`avatar` — drawer toggle on desktop, sheet overlay on mobile). Sidebar (matching `dashboard-ui-main.png`): green brand mark, green "New Item" CTA, main nav (All Items with count, Favorites, Recently Used), Types section linking to `/items/TYPE`, a Collections section with item-count badges, an Upgrade-to-Pro card, and a user avatar area at the bottom. Fixed a dark-mode bug: a circular `--font-sans: var(--font-sans)` in `globals.css` was dropping the whole theme block, so colors fell back to browser defaults — pointed the font tokens at the Next font variables. Also fixed a lint error in shadcn's generated `use-mobile.ts`. Build and lint pass; verified rendering via headless screenshots.
 - **2026-06-16 — Phase 2 polish (to match `dashboard-ui-main.png`)**: Header now shows a green "+ New" button and a user avatar (replacing the "Log in" button). Sidebar type icons are colored per `type.color` from mock data. Wrapped the Collections group in a shadcn `collapsible` (defaults open, chevron toggle). Disabled the Next.js dev indicator via `devIndicators: false` in `next.config.ts`. Build and lint pass; verified via headless screenshots. Note: type icons use an inline `style={{ color }}` for data-driven colors (a deliberate exception to the "no inline styles" standard, since colors come from data).
 - **2026-06-16 — Dashboard UI Phase 3 (Completed)**: Built the `/dashboard` main content area (added shadcn `card` + `badge`). Header with a "Workspace › All Items" breadcrumb, title + "N items across M collections" summary, and display-only Filters + grid/list toggle. Below: 4 stat cards (items, collections, favorite items, favorite collections), a Recent Collections grid (all collections via `CollectionCard`), a Pinned Items grid, and a Recent Items grid (top 10 by `updatedAt`). `ItemCard` shows a type badge, favorite/pin icons, title, description, content/code preview, tag pills, and a collection + relative-time footer, with a thin type-colored left border. Added a shared `TypeIcon` (and refactored `AppSidebar` to use it) plus a `formatRelativeTime` util. Build and lint pass; verified via headless screenshots.
+- **2026-06-24 — Database: Prisma 7 + Neon PostgreSQL (Completed)**: Installed Prisma 7 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`, `dotenv`, `tsx`). v7 setup: `prisma-client` generator outputting to `src/generated/prisma` (gitignored), `prisma.config.ts` (loads `.env` via dotenv; CLI/migrations use `DIRECT_URL`, app runtime uses pooled `DATABASE_URL`). Wrote the full schema (User, Item, ItemType, Collection, Tag, ItemTag + Auth.js Account/Session/VerificationToken) with indexes and cascade/SetNull deletes. Added a `PrismaPg`-adapter client singleton at `src/lib/prisma.ts`, a `postinstall: prisma generate`, and `db:*` scripts; ESLint ignores `src/generated/**`. Created and applied the initial migration (`init`) against the Neon dev branch (direct connection), then seeded the demo dataset via `prisma/seed.ts` (reuses `mock-data.ts`; idempotent upserts) — verified 1 user, 7 item types, 6 collections, 12 tags, 6 items. Migrations in sync; build and lint pass.
