@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Boxes,
+  ChevronRight,
   Clock,
   Code,
   File,
@@ -19,6 +20,11 @@ import {
 import { Brand } from "@/components/dashboard/brand";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -107,7 +113,7 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={type.id}>
                     <SidebarMenuButton render={<Link href={typeHref(type.name)} />}>
-                      <Icon />
+                      <Icon style={{ color: type.color }} />
                       <span>{type.name}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -117,22 +123,32 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Collections</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {collections.map((collection) => (
-                <SidebarMenuItem key={collection.id}>
-                  <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
-                    <Folder />
-                    <span>{collection.name}</span>
-                  </SidebarMenuButton>
-                  <SidebarMenuBadge>{collection.itemCount}</SidebarMenuBadge>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <Collapsible defaultOpen>
+          <SidebarGroup>
+            <SidebarGroupLabel
+              render={<CollapsibleTrigger />}
+              className="group/collapsible w-full cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
+              Collections
+              <ChevronRight className="ml-auto transition-transform group-data-[panel-open]/collapsible:rotate-90" />
+            </SidebarGroupLabel>
+            <CollapsibleContent>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {collections.map((collection) => (
+                    <SidebarMenuItem key={collection.id}>
+                      <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
+                        <Folder />
+                        <span>{collection.name}</span>
+                      </SidebarMenuButton>
+                      <SidebarMenuBadge>{collection.itemCount}</SidebarMenuBadge>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </CollapsibleContent>
+          </SidebarGroup>
+        </Collapsible>
       </SidebarContent>
 
       <SidebarFooter className="gap-2 border-t border-border">
