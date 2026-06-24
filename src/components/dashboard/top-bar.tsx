@@ -1,10 +1,19 @@
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { currentUser } from "@/lib/mock-data";
 
-// Display-only header actions for Phase 1. Search and login are not wired up yet.
+// Display-only header actions for Phase 1. Search and "New" are not wired up yet.
 export function TopBar() {
+  const initials = currentUser.name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <div className="flex flex-1 items-center gap-3">
       <div className="relative w-full max-w-md">
@@ -16,10 +25,17 @@ export function TopBar() {
           disabled
         />
       </div>
-      <div className="ml-auto flex items-center gap-2">
-        <Button variant="outline" disabled>
-          Log in
+      <div className="ml-auto flex items-center gap-3">
+        <Button className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
+          <Plus className="size-4" />
+          New
         </Button>
+        <Avatar className="size-8">
+          {currentUser.image ? (
+            <AvatarImage src={currentUser.image} alt={currentUser.name} />
+          ) : null}
+          <AvatarFallback>{initials}</AvatarFallback>
+        </Avatar>
       </div>
     </div>
   );
