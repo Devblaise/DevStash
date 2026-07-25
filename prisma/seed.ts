@@ -5,116 +5,115 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import {
   collections,
-  currentUser,
+  demoUser,
   items,
-  itemTypes,
-} from "../src/lib/mock-data";
+  systemItemTypes,
+  type SeedItem,
+} from "./seed-data";
 
-// Seeds the demo dataset (mirrors src/lib/mock-data.ts) so the dashboard has
-// real data once it's wired to the database. Idempotent — safe to re-run.
+// Seeds the demo dataset. Idempotent: the demo user's items, collections and
+// tags are cleared first, so re-running leaves no stale rows behind.
+// Run with: npx prisma db seed
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
-async function main() {
-  // Demo user
-  await prisma.user.upsert({
-    where: { id: currentUser.id },
-    update: {
-      name: currentUser.name,
-      email: currentUser.email,
-      image: currentUser.image,
-      isPro: currentUser.isPro,
-    },
-    create: {
-      id: currentUser.id,
-      name: currentUser.name,
-      email: currentUser.email,
-      image: currentUser.image,
-      isPro: currentUser.isPro,
-    },
+function dateDaysAgo(days: number): Date {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
+// Matched on email rather than id so an existing demo row is reused instead of
+// colliding with the unique email constraint. Returns the row's actual id.
+async function upsertDemoUser(): Promise<string> {
+  const user = await prisma.user.upsert({
+    where: { email: demoUser.email },
+    update: demoUser,
+    create: demoUser,
+    select: { id: true },
+  });
+  return user.id;
+}
+
+// System types are shared (userId null) and keep stable ids, so they are
+// upserted rather than deleted — items reference them via a restricted FK.
+async function upsertSystemItemTypes() {
+  for (const { id, ...fields } of systemItemTypes) {
+    await prisma.itemType.upsert({
+      where: { id },
+      update: { ...fields, isSystem: true },
+      create: { id, ...fields, isSystem: true },
+    });
+  }
+}
+
+// Deleting items cascades to ItemTag; scoped to the demo user so any other
+// data in the database is left untouched.
+async function resetDemoData(userId: string) {
+  await prisma.item.deleteMany({ where: { userId } });
+  await prisma.collection.deleteMany({ where: { userId } });
+  await prisma.tag.deleteMany({ where: { userId } });
+}
+
+async function createCollections(userId: string) {
+  await prisma.collection.createMany({
+    data: collections.map((collection) => ({ ...collection, userId })),
+  });
+}
+
+// Tags are unique per user; returns a name -> id lookup for linking items.
+async function createTags(userId: string): Promise<Map<string, string>> {
+  const names = [...new Set(items.flatMap((item) => item.tags))].sort();
+  await prisma.tag.createMany({
+    data: names.map((name) => ({ name, userId })),
   });
 
-  // System item types (userId stays null for built-ins)
-  for (const type of itemTypes) {
-    await prisma.itemType.upsert({
-      where: { id: type.id },
-      update: { name: type.name, icon: type.icon, color: type.color, isSystem: type.isSystem },
-      create: {
-        id: type.id,
-        name: type.name,
-        icon: type.icon,
-        color: type.color,
-        isSystem: type.isSystem,
-      },
-    });
-  }
+  const created = await prisma.tag.findMany({
+    where: { userId },
+    select: { id: true, name: true },
+  });
+  return new Map(created.map((tag) => [tag.name, tag.id]));
+}
 
-  // Collections
-  for (const collection of collections) {
-    await prisma.collection.upsert({
-      where: { id: collection.id },
-      update: {
-        name: collection.name,
-        description: collection.description,
-        isFavorite: collection.isFavorite,
-      },
-      create: {
-        id: collection.id,
-        name: collection.name,
-        description: collection.description,
-        isFavorite: collection.isFavorite,
-        userId: currentUser.id,
-      },
-    });
-  }
+function requireTagId(tagIds: Map<string, string>, name: string): string {
+  const id = tagIds.get(name);
+  if (!id) throw new Error(`Tag "${name}" was not created — check the seed data.`);
+  return id;
+}
 
-  // Tags (unique per user) — collected from all item tags
-  const tagNames = [...new Set(items.flatMap((item) => item.tags))];
-  const tagIdByName = new Map<string, string>();
-  for (const name of tagNames) {
-    const tag = await prisma.tag.upsert({
-      where: { userId_name: { userId: currentUser.id, name } },
-      update: {},
-      create: { name, userId: currentUser.id },
-    });
-    tagIdByName.set(name, tag.id);
-  }
+// Maps a SeedItem onto a Prisma create payload: strips the seed-only fields
+// (`tags`, `daysAgo`) and turns them into tag links and real timestamps.
+function itemRecord(item: SeedItem, userId: string, tagIds: Map<string, string>) {
+  const { tags, daysAgo, ...fields } = item;
+  const timestamp = dateDaysAgo(daysAgo);
+  return {
+    ...fields,
+    userId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    tags: { create: tags.map((name) => ({ tagId: requireTagId(tagIds, name) })) },
+  };
+}
 
-  // Items + their tag links
+async function createItems(userId: string, tagIds: Map<string, string>) {
   for (const item of items) {
-    const data = {
-      title: item.title,
-      description: item.description,
-      contentType: item.contentType,
-      content: item.content,
-      url: item.url,
-      language: item.language,
-      isFavorite: item.isFavorite,
-      isPinned: item.isPinned,
-      typeId: item.typeId,
-      collectionId: item.collectionId,
-      updatedAt: new Date(item.updatedAt),
-    };
-
-    await prisma.item.upsert({
-      where: { id: item.id },
-      update: data,
-      create: { id: item.id, userId: currentUser.id, ...data },
-    });
-
-    // Reset and recreate tag links so re-seeding stays consistent
-    await prisma.itemTag.deleteMany({ where: { itemId: item.id } });
-    await prisma.itemTag.createMany({
-      data: item.tags.map((name) => ({
-        itemId: item.id,
-        tagId: tagIdByName.get(name) as string,
-      })),
-      skipDuplicates: true,
-    });
+    await prisma.item.create({ data: itemRecord(item, userId, tagIds) });
   }
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not set — check your .env file.");
+  }
+
+  const userId = await upsertDemoUser();
+  await upsertSystemItemTypes();
+  await resetDemoData(userId);
+  await createCollections(userId);
+  const tagIds = await createTags(userId);
+  await createItems(userId, tagIds);
 
   console.log(
-    `Seeded ${itemTypes.length} item types, ${collections.length} collections, ${tagNames.length} tags, and ${items.length} items.`,
+    `Seeded ${systemItemTypes.length} item types, ${collections.length} collections, ` +
+      `${tagIds.size} tags and ${items.length} items for ${demoUser.email}.`,
   );
 }
 
