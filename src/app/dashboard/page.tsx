@@ -14,64 +14,33 @@ import { ItemCard } from "@/components/dashboard/item-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
 import { getCollections } from "@/lib/db/collections";
-// Items are still mock data — migrating them is a separate feature. The mock
-// collections remain only to resolve each item card's collection name.
 import {
-  collections as mockCollections,
-  items,
-  itemTypes,
-  type MockItem,
-  type MockItemType,
-} from "@/lib/mock-data";
+  getItemStats,
+  getPinnedItems,
+  getRecentItems,
+} from "@/lib/db/items";
 
 // The dashboard reads per-user data, so it must be rendered per request rather
 // than prerendered and frozen at build time.
 export const dynamic = "force-dynamic";
 
-interface DecoratedItem {
-  item: MockItem;
-  type: MockItemType;
-  collectionName: string | null;
-}
-
 export default async function DashboardPage() {
-  const collections = await getCollections();
+  const [collections, itemStats, pinnedItems, recentItems] = await Promise.all([
+    getCollections(),
+    getItemStats(),
+    getPinnedItems(),
+    getRecentItems(),
+  ]);
 
-  const typeById = new Map(itemTypes.map((type) => [type.id, type]));
-  const collectionById = new Map(
-    mockCollections.map((collection) => [collection.id, collection]),
-  );
-
-  // Resolve each item's type and collection name, skipping any with no type.
-  const decorate = (list: MockItem[]): DecoratedItem[] =>
-    list.flatMap((item) => {
-      const type = typeById.get(item.typeId);
-      if (!type) return [];
-      const collectionName = item.collectionId
-        ? (collectionById.get(item.collectionId)?.name ?? null)
-        : null;
-      return [{ item, type, collectionName }];
-    });
-
-  const favoriteItems = items.filter((item) => item.isFavorite);
   const favoriteCollections = collections.filter(
     (collection) => collection.isFavorite,
-  );
-  const pinnedItems = decorate(items.filter((item) => item.isPinned));
-  const recentItems = decorate(
-    [...items]
-      .sort(
-        (a, b) =>
-          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      )
-      .slice(0, 10),
   );
   const recentCollections = collections;
 
   const stats = [
-    { label: "Items", value: items.length, icon: Boxes },
+    { label: "Items", value: itemStats.total, icon: Boxes },
     { label: "Collections", value: collections.length, icon: FolderOpen },
-    { label: "Favorite Items", value: favoriteItems.length, icon: Star },
+    { label: "Favorite Items", value: itemStats.favorites, icon: Star },
     {
       label: "Favorite Collections",
       value: favoriteCollections.length,
@@ -91,7 +60,7 @@ export default async function DashboardPage() {
           <div>
             <h1 className="text-xl font-semibold">All Items</h1>
             <p className="text-sm text-muted-foreground">
-              {items.length} items across {collections.length} collections
+              {itemStats.total} items across {collections.length} collections
             </p>
           </div>
         </div>
@@ -134,13 +103,8 @@ export default async function DashboardPage() {
             Pinned Items
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {pinnedItems.map(({ item, type, collectionName }) => (
-              <ItemCard
-                key={item.id}
-                item={item}
-                type={type}
-                collectionName={collectionName}
-              />
+            {pinnedItems.map((item) => (
+              <ItemCard key={item.id} item={item} />
             ))}
           </div>
         </section>
@@ -151,13 +115,8 @@ export default async function DashboardPage() {
           Recent Items
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {recentItems.map(({ item, type, collectionName }) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              type={type}
-              collectionName={collectionName}
-            />
+          {recentItems.map((item) => (
+            <ItemCard key={item.id} item={item} />
           ))}
         </div>
       </section>
