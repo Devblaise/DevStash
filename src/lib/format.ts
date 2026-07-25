@@ -1,5 +1,20 @@
+// Format a byte count for display, e.g. "278 KB".
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+
+  const units = ["KB", "MB", "GB"];
+  let size = bytes / 1024;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+
+  return `${size < 10 ? size.toFixed(1) : Math.round(size)} ${units[unit]}`;
+}
+
 // Format an ISO timestamp as a short relative time, e.g. "3d ago".
-export function formatRelativeTime(iso: string): string {
+export function formatRelativeTime(iso: string | Date): string {
   const diff = Math.max(0, Date.now() - new Date(iso).getTime());
   const minutes = Math.floor(diff / 60_000);
   if (minutes < 1) return "just now";

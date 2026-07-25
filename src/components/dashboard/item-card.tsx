@@ -1,25 +1,31 @@
-import { Folder, Pin, Star } from "lucide-react";
+import { Folder, Paperclip, Pin, Star } from "lucide-react";
 
 import { TypeIcon } from "@/components/dashboard/type-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { formatRelativeTime } from "@/lib/format";
-import { type MockItem, type MockItemType } from "@/lib/mock-data";
+import { type ItemWithMeta } from "@/lib/db/items";
+import { formatFileSize, formatRelativeTime } from "@/lib/format";
 
 interface ItemCardProps {
-  item: MockItem;
-  type: MockItemType;
-  collectionName: string | null;
+  item: ItemWithMeta;
 }
 
-export function ItemCard({ item, type, collectionName }: ItemCardProps) {
+export function ItemCard({ item }: ItemCardProps) {
+  const { type, collectionName } = item;
   const isCode = Boolean(item.language);
 
   return (
-    <Card className="gap-3 border-l-2" style={{ borderLeftColor: type.color }}>
+    <Card
+      className="gap-3 border-l-2"
+      style={type.color ? { borderLeftColor: type.color } : undefined}
+    >
       <CardHeader className="flex items-start justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <TypeIcon name={type.icon} color={type.color} className="size-3.5" />
+          <TypeIcon
+            name={type.icon ?? ""}
+            color={type.color ?? undefined}
+            className="size-3.5"
+          />
           {type.name}
         </span>
         <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -38,7 +44,15 @@ export function ItemCard({ item, type, collectionName }: ItemCardProps) {
           {item.description}
         </p>
 
-        {item.url ? (
+        {item.fileName ? (
+          <span className="flex items-center gap-1.5 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+            <Paperclip className="size-3.5 shrink-0" />
+            <span className="truncate">{item.fileName}</span>
+            {item.fileSize !== null ? (
+              <span className="shrink-0">· {formatFileSize(item.fileSize)}</span>
+            ) : null}
+          </span>
+        ) : item.url ? (
           <span className="truncate text-sm text-emerald-500">{item.url}</span>
         ) : item.content ? (
           <pre

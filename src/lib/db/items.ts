@@ -1,0 +1,101 @@
+import { getCurrentUserId } from "@/lib/db/user";
+import { prisma } from "@/lib/prisma";
+
+const RECENT_ITEMS_LIMIT = 10;
+
+export interface ItemTypeSummary {
+  id: string;
+  name: string;
+  icon: string | null;
+  color: string | null;
+}
+
+export interface ItemWithMeta {
+  id: string;
+  title: string;
+  description: string | null;
+  contentType: string;
+  content: string | null;
+  url: string | null;
+  language: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  isFavorite: boolean;
+  isPinned: boolean;
+  updatedAt: Date;
+  type: ItemTypeSummary;
+  collectionName: string | null;
+  // Flattened from the ItemTag join — the card renders plain names.
+  tags: string[];
+}
+
+// Everything the item card needs, resolved in a single query per call.
+const itemSelect = {
+  id: true,
+  title: true,
+  description: true,
+  contentType: true,
+  content: true,
+  url: true,
+  language: true,
+  fileName: true,
+  fileSize: true,
+  isFavorite: true,
+  isPinned: true,
+  updatedAt: true,
+  type: { select: { id: true, name: true, icon: true, color: true } },
+  collection: { select: { name: true } },
+  tags: { select: { tag: { select: { name: true } } } },
+} as const;
+
+type ItemRow = {
+  collection: { name: string } | null;
+  tags: { tag: { name: string } }[];
+} & Omit<ItemWithMeta, "collectionName" | "tags">;
+
+function toItemWithMeta({ collection, tags, ...item }: ItemRow): ItemWithMeta {
+  return {
+    ...item,
+    collectionName: collection?.name ?? null,
+    tags: tags.map((link) => link.tag.name),
+  };
+}
+
+/** Pinned items for the current user, most recently updated first. */
+export async function getPinnedItems(): Promise<ItemWithMeta[]> {
+  const userId = await getCurrentUserId();
+  const rows = await prisma.item.findMany({
+    where: { userId, isPinned: true },
+    select: itemSelect,
+    orderBy: { updatedAt: "desc" },
+  });
+  return rows.map(toItemWithMeta);
+}
+
+/** The most recently updated items for the current user. */
+export async function getRecentItems(
+  limit: number = RECENT_ITEMS_LIMIT,
+): Promise<ItemWithMeta[]> {
+  const userId = await getCurrentUserId();
+  const rows = await prisma.item.findMany({
+    where: { userId },
+    select: itemSelect,
+    orderBy: { updatedAt: "desc" },
+    take: limit,
+  });
+  return rows.map(toItemWithMeta);
+}
+
+export interface ItemStats {
+  total: number;
+  favorites: number;
+}
+
+export async function getItemStats(): Promise<ItemStats> {
+  const userId = await getCurrentUserId();
+  const [total, favorites] = await Promise.all([
+    prisma.item.count({ where: { userId } }),
+    prisma.item.count({ where: { userId, isFavorite: true } }),
+  ]);
+  return { total, favorites };
+}
