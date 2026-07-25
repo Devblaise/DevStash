@@ -13,13 +13,20 @@ import { CollectionCard } from "@/components/dashboard/collection-card";
 import { ItemCard } from "@/components/dashboard/item-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
+import { getCollections } from "@/lib/db/collections";
+// Items are still mock data — migrating them is a separate feature. The mock
+// collections remain only to resolve each item card's collection name.
 import {
-  collections,
+  collections as mockCollections,
   items,
   itemTypes,
   type MockItem,
   type MockItemType,
 } from "@/lib/mock-data";
+
+// The dashboard reads per-user data, so it must be rendered per request rather
+// than prerendered and frozen at build time.
+export const dynamic = "force-dynamic";
 
 interface DecoratedItem {
   item: MockItem;
@@ -27,10 +34,12 @@ interface DecoratedItem {
   collectionName: string | null;
 }
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const collections = await getCollections();
+
   const typeById = new Map(itemTypes.map((type) => [type.id, type]));
   const collectionById = new Map(
-    collections.map((collection) => [collection.id, collection]),
+    mockCollections.map((collection) => [collection.id, collection]),
   );
 
   // Resolve each item's type and collection name, skipping any with no type.
