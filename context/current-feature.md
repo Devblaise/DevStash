@@ -1,6 +1,6 @@
 # Current Feature
 
-**Database — Prisma + Neon PostgreSQL** — Set up Prisma ORM (v7) against a serverless Neon Postgres database. See `@context/features/database-spec.md`.
+**Dashboard Collections — real data** — Replace the dummy collection data in the dashboard's main area with real data from Neon via Prisma. See `@context/features/dashboard-collections-spec.md`.
 
 ## Status
 
@@ -8,22 +8,26 @@ Completed
 
 ## Goals
 
-- Install and initialize **Prisma 7** (review the v7 upgrade guide first — it has breaking changes).
-- Connect to **Neon PostgreSQL** (serverless), using a **development branch** in `DATABASE_URL`.
-- Create the initial schema from the data models in `@context/project-overview.md` (User, Item, ItemType, Collection, Tag, ItemTag) — expected to evolve.
-- Include the **NextAuth/Auth.js adapter models**: `Account`, `Session`, `VerificationToken`.
-- Add appropriate **indexes** and **cascade deletes** (matching the project-overview schema).
-- Add a Prisma client singleton (e.g. `@src/lib/prisma.ts`) for use in server components/actions.
-- Create the **initial migration** with `prisma migrate dev` (do NOT `db push`).
+- Create `src/lib/db/collections.ts` holding the collection data-fetching functions.
+- Fetch collections directly in the server component (no API route, no Server Action — this is a read).
+- Derive each collection card's border color from the **most-used item type** in that collection (`ItemType.color`).
+- Show small icons for every item type present in the collection.
+- Take item counts from Prisma's `_count` — there is no `itemCount` column in the schema.
+- Update the collection-related stats display.
+- Keep the current design; the screenshot is a reference, not a redesign.
 
 ## Notes
 
-- **Prisma 7 has breaking changes** — read the upgrade guide (https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7) and the Postgres quickstart (https://www.prisma.io/docs/getting-started/prisma-orm/quickstart/prisma-postgres) before implementing. Fetch latest docs (Prisma 7 is past the knowledge cutoff).
-- **Migrations only**: we use a dev branch (in `DATABASE_URL`) and a separate production branch. ALWAYS create migrations; never push directly unless explicitly told to.
-- Per coding standards: use `prisma migrate dev` for schema changes, run `prisma migrate status` before committing, and `prisma migrate deploy` on production deploys.
-- This is schema/setup only — wiring the dashboard to real data (replacing `@src/lib/mock-data.ts`) and auth come in later features.
-- Requires Neon connection credentials (`DATABASE_URL`) — will need these from the user / `.env`.
-- Reference: `@context/features/database-spec.md`, `@context/project-overview.md`, `@context/coding-standards.md`.
+- **Collections only** — do NOT render the items underneath yet; that is a later feature.
+- **Terminology**: `ItemType` (Snippet, Prompt, Note, …) carries `color`/`icon` and is what drives the border and icons. `Item.contentType` is only `"text" | "file"` and has no color — not what this feature means.
+- **Decided defaults**: tie-break the most-used type by highest count, then alphabetically (stable colors between renders); a collection with no items falls back to the default border and renders no type icons.
+- **No auth yet** — scope queries to the demo user by email (`demo@devstash.dev`) in one place, so it is a one-line swap when Auth.js lands.
+- **The sidebar stays on mock data** in this feature, so its hardcoded badges (8, 12, …) will visibly disagree with the real card counts (3–5) until it is migrated separately.
+- Only the **Collections** and **Favorite Collections** stat cards can come from the database here; **Items** and **Favorite Items** still need item data.
+- `src/lib/db/collections.ts` nests one level deeper than the `src/lib/[utility].ts` convention in `@context/coding-standards.md` — intentional, to keep query modules separate from general utilities.
+- `@src/app/dashboard/page.tsx` must become an `async` server component to await the query.
+- Do NOT delete `@src/lib/mock-data.ts` yet — the sidebar and item cards still depend on it.
+- Reference: `@context/features/dashboard-collections-spec.md`, `@prisma/schema.prisma`, `@src/lib/prisma.ts`, `@context/coding-standards.md`.
 
 ## History
 
@@ -36,3 +40,5 @@ Completed
 - **2026-06-16 — Dashboard UI Phase 3 (Completed)**: Built the `/dashboard` main content area (added shadcn `card` + `badge`). Header with a "Workspace › All Items" breadcrumb, title + "N items across M collections" summary, and display-only Filters + grid/list toggle. Below: 4 stat cards (items, collections, favorite items, favorite collections), a Recent Collections grid (all collections via `CollectionCard`), a Pinned Items grid, and a Recent Items grid (top 10 by `updatedAt`). `ItemCard` shows a type badge, favorite/pin icons, title, description, content/code preview, tag pills, and a collection + relative-time footer, with a thin type-colored left border. Added a shared `TypeIcon` (and refactored `AppSidebar` to use it) plus a `formatRelativeTime` util. Build and lint pass; verified via headless screenshots.
 - **2026-06-24 — Database: Prisma 7 + Neon PostgreSQL (Completed)**: Installed Prisma 7 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`, `dotenv`, `tsx`). v7 setup: `prisma-client` generator outputting to `src/generated/prisma` (gitignored), `prisma.config.ts` (loads `.env` via dotenv; CLI/migrations use `DIRECT_URL`, app runtime uses pooled `DATABASE_URL`). Wrote the full schema (User, Item, ItemType, Collection, Tag, ItemTag + Auth.js Account/Session/VerificationToken) with indexes and cascade/SetNull deletes. Added a `PrismaPg`-adapter client singleton at `src/lib/prisma.ts`, a `postinstall: prisma generate`, and `db:*` scripts; ESLint ignores `src/generated/**`. Created and applied the initial migration (`init`) against the Neon dev branch (direct connection), then seeded the demo dataset via `prisma/seed.ts` (reuses `mock-data.ts`; idempotent upserts) — verified 1 user, 7 item types, 6 collections, 12 tags, 6 items. Migrations in sync; build and lint pass.
 - **2026-07-25 — Proper seed data (Completed)**: Rewrote the seed as `prisma/seed-data.ts` (typed dataset) + `prisma/seed.ts` (logic). Decoupled it from `src/lib/mock-data.ts`, which is temporary UI scaffolding that will be deleted once the dashboard reads from the database. Grew the dataset from 6 to 26 items so collection counts are real (3–5 each, previously 0–1 vs. badges claiming 4–12) and all 7 item types have items (File and Image previously had none). Timestamps are relative (`daysAgo`) so "Recent Items" never goes stale. Covers edge cases: 2 uncollected items, 1 untagged item, 4 file-backed items (`contentType: "file"`), 5 favorites, 2 pinned. Now genuinely idempotent — clears the demo user's items/collections/tags before recreating, scoped by `userId`, so renamed/removed entries no longer orphan rows (verified across 3 runs). The demo user is matched on `email` rather than `id` to avoid colliding with the row the previous seed created. Also fixed a lint warning and replaced an unsafe `as string` tag-id cast with a `requireTagId()` guard. Build and lint pass. Note: the dashboard still reads from `mock-data.ts` — wiring it to Prisma is a separate feature.
+- **2026-07-25 — Dashboard Collections from the database (Completed)**: Added `src/lib/db/collections.ts` (`getCollections()`) and `src/lib/db/user.ts` (`getCurrentUserId()` — the single swap point for auth; resolves the demo user by email until Auth.js lands). Collections in the dashboard's main area now come from Neon via Prisma: real `_count` item counts, an accent colour from the most-used `ItemType` (ties broken by count then name), and a row of icons for every type present. The query runs a fixed three statements and aggregates the type breakdown with `groupBy` rather than loading every item. `CollectionCard` now takes `CollectionWithMeta`; `page.tsx` became an `async` server component, and the **Collections**/**Favorite Collections** stat cards plus the header count are DB-driven (Items/Favorite Items remain mock). Also set `export const dynamic = "force-dynamic"` — the build was prerendering `/dashboard` as static, which would have frozen the data at build time. Build and lint pass; verified against real data via headless screenshot. Known gap (per spec): the sidebar still renders mock collections, so its badges (8, 12, …) disagree with the real card counts (5, 3, 3, 4, 5, 4) until it is migrated.
+- **2026-07-25 — SSL mode made explicit (`.env`, not committed)**: `pg-connection-string` warned that `sslmode=require` is currently an alias for `verify-full` but will adopt weaker libpq semantics (encrypt without verifying the certificate) in `pg` v9. Next's dev overlay surfaced this Node warning as a "Console Error" on `DashboardPage`, since that is where the first connection happens. Both `DATABASE_URL` and `DIRECT_URL` now use `sslmode=verify-full`, pinning today's stricter behaviour. A running dev server must be restarted to pick it up.
