@@ -145,7 +145,7 @@ Built:
 - 🌙 Dark-mode dashboard with a collapsible, mobile-aware sidebar
 - 🗂️ Collections with real item counts and an accent colour derived from their dominant type
 - 📌 Pinned and recent items, with code previews, tags and file chips
-- 🧩 Seven item types — Snippet, Prompt, Note, Command, File, Image, URL
+- 🧩 Seven item types — Snippet, Prompt, Note, Command, File, Image, Link
 
 Not yet:
 

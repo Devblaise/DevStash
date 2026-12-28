@@ -1,6 +1,6 @@
 # Current Feature
 
-**Dashboard Items — real data** — Replace the dummy item data (Pinned + Recent) in the dashboard's main area with real data from Neon via Prisma. See `@context/features/dashboard-items-spec.md`.
+**Merged seed data** — Merge the additions from `@context/features/seed-spec.md` into the existing seed without dropping what the dashboard already relies on.
 
 ## Status
 
@@ -8,24 +8,18 @@ Completed
 
 ## Goals
 
-- Create `src/lib/db/items.ts` holding the item data-fetching functions.
-- Fetch items directly in the server component (no API route, no Server Action — this is a read).
-- Keep the item card's icon and accent border derived from the item's `ItemType`.
-- Keep everything the card shows today: type label, favourite/pin indicators, title, description, content preview, tags, and the collection name + relative time footer.
-- Render **file-backed items** (`contentType: "file"`), which currently show an empty card body.
-- **Pinned Items**: render nothing at all (no heading) when there are none.
-- Update the **Items** and **Favorite Items** stat cards, plus the header's item count, to come from the database.
+- Demo user can log in once auth exists: `demo@devstash.dev`, bcryptjs-hashed password (12 rounds), `emailVerified` set.
+- Adopt the spec's type icons and colours; rename the URL type to Link.
+- Add the DevOps collection and the missing React, AI, terminal and design items; rename collections to match the spec.
+- Refuse to seed when `NODE_ENV` or `VERCEL_ENV` is `production`.
 
 ## Notes
 
-- **File-backed items are new work, not a swap.** `ItemCard` renders `url`, else `content`, else nothing — file items have neither, so the seed's 4 file/image items would render as empty cards. Decided default: show `fileName · human-readable size` in place of the preview. No thumbnails — the seeded `fileUrl`s point at a placeholder host that serves nothing, and there is no upload feature yet.
-- **Query shape**: flatten tags from the `ItemTag` join to a `string[]` (what the card expects); include `type` and `collection.name` in the same query to avoid N+1.
-- **Ordering**: Recent Items = 10 most recent by `updatedAt` desc; Pinned Items = all pinned, most recent first.
-- **Do NOT delete `@src/lib/mock-data.ts`** — the sidebar still imports `currentUser`, `itemTypes`, `collections` and `items` from it.
-- **The sidebar stays on mock data**, so its "All Items" badge (6) will disagree with the real item count (26) until the sidebar is migrated separately — same known gap as the collections feature.
-- `@src/app/dashboard/page.tsx` is already `async` and already marked `force-dynamic` — no change needed there.
-- Follow the pattern established by `@src/lib/db/collections.ts`, scoping queries via `getCurrentUserId()` in `@src/lib/db/user.ts`.
-- Reference: `@context/features/dashboard-items-spec.md`, `@prisma/schema.prisma`, `@context/coding-standards.md`.
+- Kept from the previous seed: Python Snippets, Content Files, notes, files, images, tags, favourites, pins and uncollected items.
+- Type names stay capitalised because the UI displays them as stored.
+- The Link type keeps the id `type_url`, so no orphaned eighth type is left behind.
+- The demo email stays `demo@devstash.dev`; the spec originally proposed a `.io` address.
+- The sidebar still reads mock data, so its types, colours and collections differ until it is migrated.
 
 ## History
 
@@ -42,3 +36,4 @@ Completed
 - **2026-07-25 — SSL mode made explicit (`.env`, not committed)**: `pg-connection-string` warned that `sslmode=require` is currently an alias for `verify-full` but will adopt weaker libpq semantics (encrypt without verifying the certificate) in `pg` v9. Next's dev overlay surfaced this Node warning as a "Console Error" on `DashboardPage`, since that is where the first connection happens. Both `DATABASE_URL` and `DIRECT_URL` now use `sslmode=verify-full`, pinning today's stricter behaviour. A running dev server must be restarted to pick it up.
 - **2026-07-25 — Dashboard Items from the database (Completed)**: Added `src/lib/db/items.ts` with `getPinnedItems()`, `getRecentItems(limit = 10)` and `getItemStats()`, following the `collections.ts` pattern and scoped via `getCurrentUserId()`. A shared `select` resolves `type`, `collection.name` and tags in one query per call, flattening the `ItemTag` join to a `string[]` for the card. `ItemCard` now takes a single `ItemWithMeta` prop instead of three, and the page fetches collections, stats, pinned and recent items in one `Promise.all`. The **Items** and **Favorite Items** stat cards and the header count are now DB-driven (26 items, 5 favourites). Added a file-backed body to `ItemCard` — items with `contentType: "file"` previously rendered an empty card since they have neither `url` nor `content`; they now show a paperclip chip with the file name and a human-readable size via a new `formatFileSize()` helper (e.g. `architecture-2026.png · 278 KB`). No thumbnails, since the seeded `fileUrl`s point at a placeholder host. `formatRelativeTime()` now accepts `Date` as well as `string` (Prisma returns `Date`). Removed all mock-data usage from the dashboard page. Build and lint pass; verified against real data, including temporarily widening the recent-items limit to confirm all 4 file-backed items render, then reverting. Known gap: the sidebar still reads mock data, so its "All Items" badge (6) disagrees with the real count (26) until it is migrated.
 - **2026-12-28 — Sticky dashboard header (Completed)**: The dashboard's top header now stays in place while content scrolls beneath it (`sticky top-0` with a solid background in `src/app/dashboard/layout.tsx`). Build and lint pass; verified by scrolling in headless Chrome at desktop and mobile widths.
+- **2026-12-29 — Merged seed data (Completed)**: Merged `seed-spec.md` into the existing seed: the demo user (`demo@devstash.dev`) now has a bcryptjs-hashed password (12 rounds) and `emailVerified`; type icons and colours follow the spec, with URL renamed to Link (id `type_url` kept); added the DevOps collection and renamed three others. The dataset is now 36 items across 7 collections, keeping the previous edge cases. The seed refuses to run when `NODE_ENV` or `VERCEL_ENV` is `production`. Added `Sparkles` and `StickyNote` to `TypeIcon`. Build and lint pass; seed verified idempotent. Known gap: the sidebar still reads mock data.

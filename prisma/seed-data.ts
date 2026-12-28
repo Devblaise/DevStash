@@ -53,24 +53,28 @@ export const demoUser: SeedUser = {
   isPro: false,
 };
 
+// Public, development-only credentials — hashed by seed.ts before being stored.
+export const DEMO_PASSWORD = "12345678";
+
 // Built-in types available to every user (isSystem, no owner).
 export const systemItemTypes: SeedItemType[] = [
-  { id: "type_snippet", name: "Snippet", icon: "Code", color: "#22c55e" },
-  { id: "type_prompt", name: "Prompt", icon: "MessageSquare", color: "#a855f7" },
-  { id: "type_note", name: "Note", icon: "FileText", color: "#3b82f6" },
-  { id: "type_command", name: "Command", icon: "Terminal", color: "#f59e0b" },
-  { id: "type_file", name: "File", icon: "File", color: "#64748b" },
+  { id: "type_snippet", name: "Snippet", icon: "Code", color: "#3b82f6" },
+  { id: "type_prompt", name: "Prompt", icon: "Sparkles", color: "#8b5cf6" },
+  { id: "type_note", name: "Note", icon: "StickyNote", color: "#fde047" },
+  { id: "type_command", name: "Command", icon: "Terminal", color: "#f97316" },
+  { id: "type_file", name: "File", icon: "File", color: "#6b7280" },
   { id: "type_image", name: "Image", icon: "Image", color: "#ec4899" },
-  { id: "type_url", name: "URL", icon: "Link", color: "#06b6d4" },
+  { id: "type_url", name: "Link", icon: "Link", color: "#10b981" },
 ];
 
 export const collections: SeedCollection[] = [
-  { id: "col_react", name: "React Patterns", description: "Hooks, components and patterns", isFavorite: true },
-  { id: "col_ai", name: "AI Prompts", description: "Reusable prompts for coding and writing", isFavorite: true },
+  { id: "col_react", name: "React Patterns", description: "Reusable React patterns and hooks", isFavorite: true },
+  { id: "col_ai", name: "AI Workflows", description: "AI prompts and workflow automations", isFavorite: true },
   { id: "col_content", name: "Content Files", description: "Docs, templates and uploads", isFavorite: false },
   { id: "col_python", name: "Python Snippets", description: "Data wrangling and scripting", isFavorite: false },
-  { id: "col_shell", name: "Shell & CLI", description: "Terminal commands and one-liners", isFavorite: false },
-  { id: "col_design", name: "Design Refs", description: "UI inspiration and references", isFavorite: false },
+  { id: "col_shell", name: "Terminal Commands", description: "Useful shell commands for everyday development", isFavorite: false },
+  { id: "col_devops", name: "DevOps", description: "Infrastructure and deployment resources", isFavorite: false },
+  { id: "col_design", name: "Design Resources", description: "UI/UX resources and references", isFavorite: false },
 ];
 
 export const items: SeedItem[] = [
@@ -180,8 +184,60 @@ Expose a parent that owns state and children that read it from context.
     tags: ["react", "nextjs"],
     daysAgo: 6,
   },
+  {
+    id: "item_theme_provider",
+    title: "Typed context provider",
+    description: "Context provider with a hook that fails loudly outside it.",
+    typeId: "type_snippet",
+    collectionId: "col_react",
+    contentType: "text",
+    language: "tsx",
+    content: `import { createContext, useContext, useState, type ReactNode } from "react";
 
-  // ── AI Prompts ──────────────────────────────────────────────────
+type Theme = "light" | "dark";
+interface ThemeContextValue {
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>("dark");
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme() {
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error("useTheme must be used within ThemeProvider");
+  return context;
+}`,
+    tags: ["react", "patterns"],
+    daysAgo: 8,
+  },
+  {
+    id: "item_cn_utility",
+    title: "cn class name utility",
+    description: "Merge conditional Tailwind classes without conflicts.",
+    typeId: "type_snippet",
+    collectionId: "col_react",
+    contentType: "text",
+    language: "ts",
+    content: `import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}`,
+    tags: ["react", "css"],
+    daysAgo: 17,
+  },
+
+  // ── AI Workflows ───────────────────────────────────────────────
   {
     id: "item_code_reviewer",
     title: "Senior code reviewer",
@@ -257,8 +313,23 @@ Then write them as table-driven tests. Skip cases the type system already rules 
     tags: ["testing"],
     daysAgo: 18,
   },
+  {
+    id: "item_docs_generator",
+    title: "Documentation generator",
+    description: "Writes reference docs for a function or module from its source.",
+    typeId: "type_prompt",
+    collectionId: "col_ai",
+    contentType: "text",
+    content: `Write documentation for the following code.
 
-  // ── Shell & CLI ─────────────────────────────────────────────────
+Include: a one-sentence summary, parameters, return value, errors thrown, and
+one realistic usage example. Describe behaviour, not implementation. If
+something is ambiguous from the code, ask instead of guessing.`,
+    tags: ["docs", "writing"],
+    daysAgo: 9,
+  },
+
+  // ── Terminal Commands ──────────────────────────────────────────
   {
     id: "item_git_reset",
     title: "Reset local git branch",
@@ -310,6 +381,83 @@ git clean -fd`,
     content: `docker system prune -af --volumes`,
     tags: ["docker", "cli"],
     daysAgo: 21,
+  },
+  {
+    id: "item_npm_maintenance",
+    title: "Audit and update npm packages",
+    description: "See what is outdated, update within range, then check for advisories.",
+    typeId: "type_command",
+    collectionId: "col_shell",
+    contentType: "text",
+    language: "bash",
+    content: `npm outdated
+npm update
+npm audit`,
+    tags: ["npm", "cli"],
+    daysAgo: 14,
+  },
+
+  // ── DevOps ──────────────────────────────────────────────────────
+  {
+    id: "item_node_dockerfile",
+    title: "Multi-stage Node Dockerfile",
+    description: "Build in one stage and ship only what production needs.",
+    typeId: "type_snippet",
+    collectionId: "col_devops",
+    contentType: "text",
+    language: "dockerfile",
+    content: `FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app ./
+USER node
+CMD ["npm", "start"]`,
+    tags: ["docker", "node"],
+    daysAgo: 6,
+  },
+  {
+    id: "item_deploy_migrate",
+    title: "Deploy with migrations",
+    description: "Apply pending Prisma migrations, then build and start the app.",
+    typeId: "type_command",
+    collectionId: "col_devops",
+    contentType: "text",
+    language: "bash",
+    content: `npm ci
+npx prisma migrate deploy
+npm run build
+npm run start`,
+    tags: ["deployment", "prisma"],
+    daysAgo: 4,
+  },
+  {
+    id: "item_docker_multistage_docs",
+    title: "Docker multi-stage builds",
+    description: "Official guide to smaller images with multi-stage builds.",
+    typeId: "type_url",
+    collectionId: "col_devops",
+    contentType: "text",
+    url: "https://docs.docker.com/build/building/multi-stage/",
+    tags: ["docker", "docs"],
+    daysAgo: 11,
+  },
+  {
+    id: "item_github_actions_docs",
+    title: "GitHub Actions docs",
+    description: "Official reference for CI/CD workflows on GitHub.",
+    typeId: "type_url",
+    collectionId: "col_devops",
+    contentType: "text",
+    url: "https://docs.github.com/en/actions",
+    tags: ["ci", "docs"],
+    daysAgo: 22,
   },
 
   // ── Python Snippets ─────────────────────────────────────────────
@@ -430,7 +578,7 @@ def retry(times=3, delay=1.0):
     daysAgo: 27,
   },
 
-  // ── Design Refs ─────────────────────────────────────────────────
+  // ── Design Resources ───────────────────────────────────────────
   {
     id: "item_tailwind_docs",
     title: "Tailwind v4 docs",
@@ -466,6 +614,28 @@ def retry(times=3, delay=1.0):
     fileSize: 512_990,
     tags: ["design", "inspiration"],
     daysAgo: 30,
+  },
+  {
+    id: "item_material_design",
+    title: "Material Design 3",
+    description: "Google's design system: foundations, styles and components.",
+    typeId: "type_url",
+    collectionId: "col_design",
+    contentType: "text",
+    url: "https://m3.material.io",
+    tags: ["design", "ui"],
+    daysAgo: 18,
+  },
+  {
+    id: "item_lucide_icons",
+    title: "Lucide icons",
+    description: "Searchable open-source icon library used in DevStash.",
+    typeId: "type_url",
+    collectionId: "col_design",
+    contentType: "text",
+    url: "https://lucide.dev/icons",
+    tags: ["icons", "ui"],
+    daysAgo: 23,
   },
 
   // ── Uncollected (items are not required to belong to a collection) ──

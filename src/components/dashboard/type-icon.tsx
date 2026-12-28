@@ -6,15 +6,19 @@ import {
   Image,
   Link as LinkIcon,
   MessageSquare,
+  Sparkles,
+  StickyNote,
   Terminal,
   type LucideIcon,
 } from "lucide-react";
 
-// Maps the lucide icon names stored in mock data to their components.
+// Maps the lucide icon names stored on item types to their components.
 const ICONS: Record<string, LucideIcon> = {
   Code,
   MessageSquare,
+  Sparkles,
   FileText,
+  StickyNote,
   Terminal,
   File,
   Image,

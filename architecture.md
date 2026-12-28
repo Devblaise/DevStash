@@ -93,7 +93,7 @@ Notable rules encoded in `prisma/schema.prisma`:
 | Cascade deletes | Deleting a `User` removes their items, collections, tags, accounts and sessions. Deleting an `Item` or `Tag` removes its `ItemTag` links. |
 | `SetNull` | Deleting a `Collection` leaves its items intact and un-collected (`collectionId → null`). |
 | Restricted | An `ItemType` cannot be deleted while items reference it. |
-| System types | The 7 built-in types (Snippet, Prompt, Note, Command, File, Image, URL) have `isSystem: true` and `userId: null`, so they are shared by every user. |
+| System types | The 7 built-in types (Snippet, Prompt, Note, Command, File, Image, Link) have `isSystem: true` and `userId: null`, so they are shared by every user. |
 | Uniqueness | `Tag` and `Collection` names are unique **per user**, not globally. |
 
 ### Two different "type" concepts
@@ -289,8 +289,8 @@ flowchart LR
 ```
 
 The visible consequence: the sidebar's "All Items" badge reads **6** while the main
-area correctly reports **26**, and its collection badges (8, 12, 5, 7, 9, 4)
-disagree with the real counts (5, 3, 3, 4, 5, 4).
+area correctly reports **36**, and its collection badges (8, 12, 5, 7, 9, 4)
+disagree with the real counts (6, 3, 5, 4, 4, 7, 5).
 
 `src/lib/mock-data.ts` cannot be deleted until the sidebar is migrated — it still
 supplies `currentUser`, `itemTypes`, `collections` and `items`.
