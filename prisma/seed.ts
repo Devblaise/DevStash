@@ -1,10 +1,12 @@
 import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
+import bcrypt from "bcryptjs";
 
 import { PrismaClient } from "../src/generated/prisma/client";
 import {
   collections,
+  DEMO_PASSWORD,
   demoUser,
   items,
   systemItemTypes,
@@ -17,6 +19,8 @@ import {
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
+const BCRYPT_ROUNDS = 12;
+
 function dateDaysAgo(days: number): Date {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
@@ -24,10 +28,15 @@ function dateDaysAgo(days: number): Date {
 // Matched on email rather than id so an existing demo row is reused instead of
 // colliding with the unique email constraint. Returns the row's actual id.
 async function upsertDemoUser(): Promise<string> {
+  const data = {
+    ...demoUser,
+    password: await bcrypt.hash(DEMO_PASSWORD, BCRYPT_ROUNDS),
+    emailVerified: new Date(),
+  };
   const user = await prisma.user.upsert({
     where: { email: demoUser.email },
-    update: demoUser,
-    create: demoUser,
+    update: data,
+    create: data,
     select: { id: true },
   });
   return user.id;
@@ -99,7 +108,19 @@ async function createItems(userId: string, tagIds: Map<string, string>) {
   }
 }
 
+// The demo password is public, so the account must never exist in production.
+function assertNotProduction() {
+  if (
+    process.env.NODE_ENV === "production" ||
+    process.env.VERCEL_ENV === "production"
+  ) {
+    throw new Error("Refusing to seed the demo account in production.");
+  }
+}
+
 async function main() {
+  assertNotProduction();
+
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not set — check your .env file.");
   }
