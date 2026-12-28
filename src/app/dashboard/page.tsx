@@ -24,6 +24,8 @@ import {
 // than prerendered and frozen at build time.
 export const dynamic = "force-dynamic";
 
+const RECENT_COLLECTIONS_LIMIT = 6;
+
 export default async function DashboardPage() {
   const [collections, itemStats, pinnedItems, recentItems] = await Promise.all([
     getCollections(),
@@ -35,7 +37,7 @@ export default async function DashboardPage() {
   const favoriteCollections = collections.filter(
     (collection) => collection.isFavorite,
   );
-  const recentCollections = collections;
+  const recentCollections = collections.slice(0, RECENT_COLLECTIONS_LIMIT);
 
   const stats = [
     { label: "Items", value: itemStats.total, icon: Boxes },

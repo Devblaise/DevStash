@@ -1,6 +1,6 @@
 # Current Feature
 
-**Merged seed data** — Merge the additions from `@context/features/seed-spec.md` into the existing seed without dropping what the dashboard already relies on.
+**Recent Collections limit** — Show the 6 most recent collections in the dashboard's main area, from Neon via Prisma.
 
 ## Status
 
@@ -8,18 +8,13 @@ Completed
 
 ## Goals
 
-- Demo user can log in once auth exists: `demo@devstash.dev`, bcryptjs-hashed password (12 rounds), `emailVerified` set.
-- Adopt the spec's type icons and colours; rename the URL type to Link.
-- Add the DevOps collection and the missing React, AI, terminal and design items; rename collections to match the spec.
-- Refuse to seed when `NODE_ENV` or `VERCEL_ENV` is `production`.
+- Recent Collections shows at most 6 cards, keeping the current design.
+- Stat cards and the header still count every collection.
 
 ## Notes
 
-- Kept from the previous seed: Python Snippets, Content Files, notes, files, images, tags, favourites, pins and uncollected items.
-- Type names stay capitalised because the UI displays them as stored.
-- The Link type keeps the id `type_url`, so no orphaned eighth type is left behind.
-- The demo email stays `demo@devstash.dev`; the spec originally proposed a `.io` address.
-- The sidebar still reads mock data, so its types, colours and collections differ until it is migrated.
+- The data already comes from `getCollections()` in `@src/lib/db/collections.ts`; only the number of cards changes.
+- The sidebar still reads mock data and is a separate feature.
 
 ## History
 
@@ -37,3 +32,4 @@ Completed
 - **2026-07-25 — Dashboard Items from the database (Completed)**: Added `src/lib/db/items.ts` with `getPinnedItems()`, `getRecentItems(limit = 10)` and `getItemStats()`, following the `collections.ts` pattern and scoped via `getCurrentUserId()`. A shared `select` resolves `type`, `collection.name` and tags in one query per call, flattening the `ItemTag` join to a `string[]` for the card. `ItemCard` now takes a single `ItemWithMeta` prop instead of three, and the page fetches collections, stats, pinned and recent items in one `Promise.all`. The **Items** and **Favorite Items** stat cards and the header count are now DB-driven (26 items, 5 favourites). Added a file-backed body to `ItemCard` — items with `contentType: "file"` previously rendered an empty card since they have neither `url` nor `content`; they now show a paperclip chip with the file name and a human-readable size via a new `formatFileSize()` helper (e.g. `architecture-2026.png · 278 KB`). No thumbnails, since the seeded `fileUrl`s point at a placeholder host. `formatRelativeTime()` now accepts `Date` as well as `string` (Prisma returns `Date`). Removed all mock-data usage from the dashboard page. Build and lint pass; verified against real data, including temporarily widening the recent-items limit to confirm all 4 file-backed items render, then reverting. Known gap: the sidebar still reads mock data, so its "All Items" badge (6) disagrees with the real count (26) until it is migrated.
 - **2026-12-28 — Sticky dashboard header (Completed)**: The dashboard's top header now stays in place while content scrolls beneath it (`sticky top-0` with a solid background in `src/app/dashboard/layout.tsx`). Build and lint pass; verified by scrolling in headless Chrome at desktop and mobile widths.
 - **2026-12-29 — Merged seed data (Completed)**: Merged `seed-spec.md` into the existing seed: the demo user (`demo@devstash.dev`) now has a bcryptjs-hashed password (12 rounds) and `emailVerified`; type icons and colours follow the spec, with URL renamed to Link (id `type_url` kept); added the DevOps collection and renamed three others. The dataset is now 36 items across 7 collections, keeping the previous edge cases. The seed refuses to run when `NODE_ENV` or `VERCEL_ENV` is `production`. Added `Sparkles` and `StickyNote` to `TypeIcon`. Build and lint pass; seed verified idempotent. Known gap: the sidebar still reads mock data.
+- **2026-12-29 — Recent Collections limit (Completed)**: The dashboard's Recent Collections section now shows the 6 most recent collections (`RECENT_COLLECTIONS_LIMIT` in `src/app/dashboard/page.tsx`); the new seed's seventh collection had pushed it to 7. Stat cards and the header still count every collection. Build and lint pass; verified in headless Chrome.
