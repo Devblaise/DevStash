@@ -1,3 +1,14 @@
+// Up to two initials for an avatar, e.g. "Demo User" -> "DU".
+export function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 // Format a byte count for display, e.g. "278 KB".
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

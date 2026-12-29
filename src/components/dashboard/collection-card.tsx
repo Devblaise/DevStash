@@ -13,7 +13,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
   const { accentColor, types } = collection;
 
   return (
-    <Link href={`/collections/${collection.id}`} className="block">
+    <Link href={`/collections/${collection.id}`} className="block min-w-0">
       <Card
         className="border-l-2 transition-colors hover:border-emerald-600/50"
         style={accentColor ? { borderLeftColor: accentColor } : undefined}
@@ -55,7 +55,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
           </div>
 
           <span className="shrink-0 text-sm text-muted-foreground">
-            {collection.itemCount}
+            {collection.itemCount} {collection.itemCount === 1 ? "item" : "items"}
           </span>
         </CardContent>
       </Card>

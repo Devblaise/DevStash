@@ -1,12 +1,11 @@
+import { cache } from "react";
+
+import { getItemTypes, type ItemTypeSummary } from "@/lib/db/item-types";
 import { getCurrentUserId } from "@/lib/db/user";
 import { prisma } from "@/lib/prisma";
 
 // An item type present in a collection, with how many items use it.
-export interface CollectionTypeSummary {
-  id: string;
-  name: string;
-  icon: string | null;
-  color: string | null;
+export interface CollectionTypeSummary extends ItemTypeSummary {
   count: number;
 }
 
@@ -34,8 +33,9 @@ function byUsageThenName(a: CollectionTypeSummary, b: CollectionTypeSummary) {
  *
  * Runs a fixed three queries regardless of how many items exist: the type
  * breakdown is aggregated in the database rather than by loading every item.
+ * Cached per request, so the sidebar and page share one result.
  */
-export async function getCollections(): Promise<CollectionWithMeta[]> {
+export const getCollections = cache(async (): Promise<CollectionWithMeta[]> => {
   const userId = await getCurrentUserId();
 
   const [collections, typeCounts, itemTypes] = await Promise.all([
@@ -56,9 +56,7 @@ export async function getCollections(): Promise<CollectionWithMeta[]> {
       where: { userId, collectionId: { not: null } },
       _count: { _all: true },
     }),
-    prisma.itemType.findMany({
-      select: { id: true, name: true, icon: true, color: true },
-    }),
+    getItemTypes(),
   ]);
 
   const typeById = new Map(itemTypes.map((type) => [type.id, type]));
@@ -85,4 +83,4 @@ export async function getCollections(): Promise<CollectionWithMeta[]> {
       accentColor: types[0]?.color ?? null,
     };
   });
-}
+});
