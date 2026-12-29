@@ -1,14 +1,10 @@
+import { cache } from "react";
+
+import { type ItemTypeSummary } from "@/lib/db/item-types";
 import { getCurrentUserId } from "@/lib/db/user";
 import { prisma } from "@/lib/prisma";
 
 const RECENT_ITEMS_LIMIT = 10;
-
-export interface ItemTypeSummary {
-  id: string;
-  name: string;
-  icon: string | null;
-  color: string | null;
-}
 
 export interface ItemWithMeta {
   id: string;
@@ -91,11 +87,12 @@ export interface ItemStats {
   favorites: number;
 }
 
-export async function getItemStats(): Promise<ItemStats> {
+/** Item totals. Cached per request, so the sidebar and page share one result. */
+export const getItemStats = cache(async (): Promise<ItemStats> => {
   const userId = await getCurrentUserId();
   const [total, favorites] = await Promise.all([
     prisma.item.count({ where: { userId } }),
     prisma.item.count({ where: { userId, isFavorite: true } }),
   ]);
   return { total, favorites };
-}
+});

@@ -62,7 +62,7 @@ devstash/
 │   │   ├── db/                # query modules — the only place Prisma is used
 │   │   ├── prisma.ts          # Prisma client singleton
 │   │   ├── format.ts          # display helpers
-│   │   └── mock-data.ts       # legacy UI scaffolding (sidebar only)
+│   │   └── mock-data.ts       # legacy UI scaffolding (no longer used)
 │   └── generated/prisma/      # generated client — gitignored
 ├── prisma.config.ts           # Prisma 7 config (schema, migrations, seed, datasource)
 └── context/                   # project context docs for AI-assisted work
@@ -116,7 +116,15 @@ Prisma client directly.
 flowchart TD
   Page["dashboard/page.tsx"] --> Collections["db/collections.ts"]
   Page --> Items["db/items.ts"]
-  Collections --> User["db/user.ts<br/>getCurrentUserId()"]
+  Shell["AppSidebar"] --> Collections
+  Shell --> Items
+  Shell --> Types["db/item-types.ts"]
+  Shell --> User["db/user.ts"]
+  TopBar["TopBar"] --> User
+  Collections --> Types
+  Collections --> User
+  Types --> User
+  Types --> Client
   Items --> User
   Collections --> Client["lib/prisma.ts"]
   Items --> Client
@@ -126,20 +134,21 @@ flowchart TD
 
 | Module | Exports |
 | --- | --- |
-| `db/user.ts` | `getCurrentUserId()` |
+| `db/user.ts` | `getCurrentUser()`, `getCurrentUserId()` |
+| `db/item-types.ts` | `getItemTypes()` |
 | `db/collections.ts` | `getCollections()` |
 | `db/items.ts` | `getPinnedItems()`, `getRecentItems(limit = 10)`, `getItemStats()` |
 
 ### Scoping without authentication
 
-There is no auth yet, but every query still needs an owner. `getCurrentUserId()`
+There is no auth yet, but every query still needs an owner. `getCurrentUser()`
 resolves the seeded demo user by email and is the **single place** to swap for a
 real session once Auth.js lands.
 
-> **Known inefficiency:** each query function calls `getCurrentUserId()`
-> independently, so one dashboard request issues four identical `user.findUnique`
-> lookups. Harmless at this size; wrapping it in React's `cache()` would dedupe
-> them per request. Worth doing when auth replaces the email lookup.
+The layout and page both need the user, collections and item totals, so
+`getCurrentUser()`, `getItemTypes()`, `getCollections()` and `getItemStats()` are
+wrapped in React's `cache()`: each runs once per request however many components
+call it.
 
 ### Query design
 
@@ -178,8 +187,8 @@ sequenceDiagram
   session read, which makes it dynamic implicitly). Check the build output: `ƒ`
   means dynamic, `○` means static.
 - The four dashboard queries run concurrently in a single `Promise.all`.
-- Client components are the exception, not the rule — only the sidebar and the
-  collapsible group need `"use client"` (they use hooks and browser APIs).
+- Client components are the exception, not the rule — only the sidebar
+  primitives and the collapsible group need `"use client"` (they use hooks and browser APIs).
 
 ---
 
@@ -244,7 +253,7 @@ never goes stale.
 ```mermaid
 flowchart TD
   Root["app/layout.tsx<br/>dark, fonts, metadata"] --> DL["dashboard/layout.tsx"]
-  DL --> SB["AppSidebar (client)"]
+  DL --> SB["AppSidebar (async server)"]
   DL --> TB["TopBar"]
   DL --> Page["dashboard/page.tsx"]
   Page --> Stat["StatCard ×4"]
@@ -270,30 +279,11 @@ flowchart TD
 
 ## 8. Current state
 
-The dashboard's **main area** reads from the database. The **sidebar** does not yet.
+The whole dashboard — main area, sidebar and top bar — reads from the database.
+Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
 
-```mermaid
-flowchart LR
-  subgraph Real["From Neon via Prisma"]
-    A["Stat cards ×4"]
-    B["Recent Collections"]
-    C["Pinned + Recent Items"]
-    D["Header counts"]
-  end
-  subgraph Mock["From src/lib/mock-data.ts"]
-    E["Sidebar nav badge"]
-    F["Sidebar type list"]
-    G["Sidebar collection badges"]
-    H["Sidebar user card"]
-  end
-```
-
-The visible consequence: the sidebar's "All Items" badge reads **6** while the main
-area correctly reports **36**, and its collection badges (8, 12, 5, 7, 9, 4)
-disagree with the real counts (6, 3, 5, 4, 4, 7, 5).
-
-`src/lib/mock-data.ts` cannot be deleted until the sidebar is migrated — it still
-supplies `currentUser`, `itemTypes`, `collections` and `items`.
+The sidebar's links to `/favorites`, `/recently-used`, `/items/*` and
+`/collections/*` have no pages behind them yet.
 
 Also not built yet: authentication, mutations (create/edit/delete), search, file
 uploads, AI features and billing.

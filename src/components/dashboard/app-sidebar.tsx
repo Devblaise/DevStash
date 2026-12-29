@@ -31,26 +31,31 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { collections, currentUser, items, itemTypes } from "@/lib/mock-data";
-
-const mainNav = [
-  { title: "All Items", href: "/dashboard", icon: Boxes, badge: items.length },
-  { title: "Favorites", href: "/favorites", icon: Star },
-  { title: "Recently Used", href: "/recently-used", icon: Clock },
-];
+import { getCollections } from "@/lib/db/collections";
+import { getItemTypes } from "@/lib/db/item-types";
+import { getItemStats } from "@/lib/db/items";
+import { getCurrentUser } from "@/lib/db/user";
+import { getInitials } from "@/lib/format";
 
 // e.g. "Snippet" -> /items/snippets
 function typeHref(name: string) {
   return `/items/${name.toLowerCase()}s`;
 }
 
-export function AppSidebar() {
-  const initials = currentUser.name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+export async function AppSidebar() {
+  const [user, itemTypes, collections, itemStats] = await Promise.all([
+    getCurrentUser(),
+    getItemTypes(),
+    getCollections(),
+    getItemStats(),
+  ]);
+  const displayName = user.name ?? user.email;
+
+  const mainNav = [
+    { title: "All Items", href: "/dashboard", icon: Boxes, badge: itemStats.total },
+    { title: "Favorites", href: "/favorites", icon: Star },
+    { title: "Recently Used", href: "/recently-used", icon: Clock },
+  ];
 
   return (
     <Sidebar>
@@ -93,7 +98,7 @@ export function AppSidebar() {
               {itemTypes.map((type) => (
                 <SidebarMenuItem key={type.id}>
                   <SidebarMenuButton render={<Link href={typeHref(type.name)} />}>
-                    <TypeIcon name={type.icon} color={type.color} />
+                    <TypeIcon name={type.icon ?? ""} color={type.color ?? undefined} />
                     <span>{type.name}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -117,7 +122,13 @@ export function AppSidebar() {
                   {collections.map((collection) => (
                     <SidebarMenuItem key={collection.id}>
                       <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
-                        <Folder />
+                        <Folder
+                          style={
+                            collection.accentColor
+                              ? { color: collection.accentColor }
+                              : undefined
+                          }
+                        />
                         <span>{collection.name}</span>
                       </SidebarMenuButton>
                       <SidebarMenuBadge>{collection.itemCount}</SidebarMenuBadge>
@@ -131,7 +142,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="gap-2 border-t border-border">
-        {!currentUser.isPro ? (
+        {!user.isPro ? (
           <div className="rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Sparkles className="size-4 text-emerald-500" />
@@ -153,15 +164,15 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg">
               <Avatar className="size-8 rounded-md">
-                {currentUser.image ? (
-                  <AvatarImage src={currentUser.image} alt={currentUser.name} />
+                {user.image ? (
+                  <AvatarImage src={user.image} alt={displayName} />
                 ) : null}
-                <AvatarFallback className="rounded-md">{initials}</AvatarFallback>
+                <AvatarFallback className="rounded-md">{getInitials(displayName)}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col text-left leading-tight">
-                <span className="truncate text-sm font-medium">{currentUser.name}</span>
+                <span className="truncate text-sm font-medium">{displayName}</span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {currentUser.email}
+                  {user.email}
                 </span>
               </div>
             </SidebarMenuButton>

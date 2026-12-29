@@ -170,6 +170,7 @@ flowchart LR
 
   style A fill:#065f46,color:#fff
   style B fill:#065f46,color:#fff
+  style C fill:#065f46,color:#fff
 ```
 
 Green is done. Detail lives in `context/project-overview.md`.
@@ -178,9 +179,8 @@ Green is done. Detail lives in `context/project-overview.md`.
 
 ## Known gaps
 
-The sidebar still renders `src/lib/mock-data.ts`, so its badges disagree with the
-real numbers in the main area — "All Items" shows 6 where the dashboard reports 26.
-Migrating the sidebar is the next step and will let the mock data be deleted.
+The sidebar's Favorites, Recently Used, type and collection links lead to pages that
+do not exist yet. `src/lib/mock-data.ts` is no longer used but is kept for reference.
 
 ## Documentation
 
