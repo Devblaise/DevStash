@@ -1,33 +1,33 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { prisma } from "@/lib/prisma";
-
-// Single swap point for authentication. Until sign-in is built there is no session,
-// so every query is scoped to the seeded demo user.
-const DEMO_USER_EMAIL = "demo@devstash.dev";
+import { auth } from "@/lib/auth";
 
 export interface CurrentUser {
   id: string;
-  name: string | null;
+  name: string;
   email: string;
   image: string | null;
   isPro: boolean;
 }
 
-/** The current user. Cached so the layout, page and queries share one lookup. */
+/** The validated session, or null when signed out. Cached per request. */
+export const getSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() }),
+);
+
+/**
+ * The signed-in user; redirects to /sign-in when there is none. Every query
+ * gets its user from here, so this is the check that protects the data.
+ * Cached so the layout, page and queries share one lookup.
+ */
 export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
-  const user = await prisma.user.findUnique({
-    where: { email: DEMO_USER_EMAIL },
-    select: { id: true, name: true, email: true, image: true, isPro: true },
-  });
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
 
-  if (!user) {
-    throw new Error(
-      `Demo user ${DEMO_USER_EMAIL} not found — run \`npx prisma db seed\`.`,
-    );
-  }
-
-  return user;
+  const { id, name, email, image, isPro } = session.user;
+  return { id, name, email, image: image ?? null, isPro };
 });
 
 export async function getCurrentUserId(): Promise<string> {
