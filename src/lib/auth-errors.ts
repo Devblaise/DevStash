@@ -1,0 +1,26 @@
+export const GENERIC_AUTH_ERROR = "Something went wrong. Please try again.";
+
+interface AuthError {
+  status: number;
+  code?: string;
+}
+
+/** Message for an error returned by `authClient`. */
+export function getAuthErrorMessage({ status, code }: AuthError): string {
+  if (status === 429) {
+    return "Too many attempts. Wait a moment and try again.";
+  }
+  // Never say which of the two was wrong.
+  if (code === "INVALID_EMAIL_OR_PASSWORD") {
+    return "Incorrect email or password.";
+  }
+  return GENERIC_AUTH_ERROR;
+}
+
+/** Message for the `?error=` code Better Auth adds after a failed GitHub sign-in. */
+export function getOAuthErrorMessage(code: string): string {
+  if (code === "account_not_linked") {
+    return "You already have an account with this email. Sign in with your password.";
+  }
+  return GENERIC_AUTH_ERROR;
+}

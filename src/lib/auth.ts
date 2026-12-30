@@ -32,6 +32,9 @@ export const auth = betterAuth({
       clientSecret: requireEnv("GITHUB_CLIENT_SECRET"),
     },
   },
+  // Where failed GitHub sign-ins go when their own error address is unknown,
+  // e.g. after the attempt has expired.
+  onAPIError: { errorURL: "/sign-in" },
   user: {
     additionalFields: {
       // input: false stops anyone setting it at sign-up.
