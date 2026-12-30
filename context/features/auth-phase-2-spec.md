@@ -8,6 +8,7 @@ Turn on Better Auth's email and password sign-in. It already provides the sign-u
 
 - Enable `emailAndPassword` in `src/lib/auth.ts`
 - Set `autoSignIn: false`. New users sign in after registering, and sign-up answers the same way for new and existing emails, so nobody can use it to find out who has an account
+- Return only `{ "success": true }` from sign-up, through an `after` hook. Better Auth's made-up user for an existing email has a different id format from Prisma's, which would give it away
 - Keep the default password length (8 to 128 characters) and the default `scrypt` hashing
 - Keep the default sign-in and sign-up limit: 3 attempts per 10 seconds
 - Keep account linking at its defaults. Do **not** add GitHub to `trustedProviders` or turn off `requireLocalEmailVerified`
@@ -39,7 +40,7 @@ curl -i -X POST http://localhost:3000/api/auth/sign-up/email \
   -d '{"name":"Test","email":"test@example.com","password":"password123"}'
 ```
 
-2. Run it again - same kind of response, and still only one user in the database
+2. Run it again - identical response, and still only one user in the database
 3. Register with a 7-character password - rejected
 4. Register with `"isPro": true` added - the stored user still has `isPro: false`
 5. Sign in through `/api/auth/sign-in/email` as `demo@devstash.dev` - succeeds. A wrong password fails with 401

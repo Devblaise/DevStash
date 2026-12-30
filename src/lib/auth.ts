@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 
 import { prisma } from "@/lib/prisma";
@@ -10,10 +11,21 @@ function requireEnv(name: string): string {
   return value;
 }
 
+// For an existing email, sign-up returns a made-up user whose id does not look
+// like Prisma's, which would give it away. So no user is returned at all.
+const hideSignUpUser = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/sign-up/email" || isAPIError(ctx.context.returned)) return;
+  return ctx.json({ success: true });
+});
+
 // BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment by
 // Better Auth itself.
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
+  // Without auto sign-in, sign-up also succeeds for an existing email, so it
+  // does not reveal who has an account.
+  emailAndPassword: { enabled: true, autoSignIn: false },
+  hooks: { after: hideSignUpUser },
   socialProviders: {
     github: {
       clientId: requireEnv("GITHUB_CLIENT_ID"),
