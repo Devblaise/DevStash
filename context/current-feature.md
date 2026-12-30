@@ -1,6 +1,6 @@
 # Current Feature
 
-**Sidebar on real data** — Replace the mock data in the dashboard's sidebar and top bar with real data from Neon via Prisma.
+**Better Auth tables and specs** — Switch the planned auth library from NextAuth v5 to Better Auth: replace the unused auth tables and rewrite the three auth phase specs.
 
 ## Status
 
@@ -8,18 +8,16 @@ Completed
 
 ## Goals
 
-- Sidebar item count, types, collections and user card come from the database.
-- The top bar avatar uses the same user.
-- The design stays as it is, except that collection cards label their count ("6 items" rather than "6").
+- `Account`, `Session`, `Verification` and `RateLimit` match Better Auth's core schema.
+- Existing users, items and collections are kept.
+- The seeded demo user has a password account Better Auth can sign in with.
+- `auth-phase-1` to `auth-phase-3` specs describe a Better Auth build.
 
 ## Notes
 
-- `AppSidebar` and `TopBar` are async server components; queries shared with the page are deduplicated per request with React's `cache()`.
-- Item types are limited to built-in ones plus the current user's own, in a fixed order because the table has no sort column.
-- The header stays in place through a flexbox shell (`h-svh`, `shrink-0` header, scrolling `flex-1 min-h-0` content) instead of `position: sticky`.
-- Sidebar folder icons use the same accent colour as the collection cards.
-- The sidebar lists every collection; only the main area is limited to 6.
-- `@src/lib/mock-data.ts` is no longer imported anywhere. It is deliberately kept; do not delete it.
+- Sign-in itself is not built here; it starts with `context/features/auth-phase-1-spec.md`.
+- Passwords moved from `User.password` to `Account.password` and use scrypt. `bcryptjs` was removed, so older bcrypt hashes do not carry over; only the demo user had one.
+- `User.emailVerified` is now a boolean, converted from the old date. `User.name` is required.
 
 ## History
 
@@ -39,3 +37,4 @@ Completed
 - **2026-12-29 — Merged seed data (Completed)**: Merged `seed-spec.md` into the existing seed: the demo user (`demo@devstash.dev`) now has a bcryptjs-hashed password (12 rounds) and `emailVerified`; type icons and colours follow the spec, with URL renamed to Link (id `type_url` kept); added the DevOps collection and renamed three others. The dataset is now 36 items across 7 collections, keeping the previous edge cases. The seed refuses to run when `NODE_ENV` or `VERCEL_ENV` is `production`. Added `Sparkles` and `StickyNote` to `TypeIcon`. Build and lint pass; seed verified idempotent. Known gap: the sidebar still reads mock data.
 - **2026-12-29 — Recent Collections limit (Completed)**: The dashboard's Recent Collections section now shows the 6 most recent collections (`RECENT_COLLECTIONS_LIMIT` in `src/app/dashboard/page.tsx`); the new seed's seventh collection had pushed it to 7. Stat cards and the header still count every collection. Build and lint pass; verified in headless Chrome.
 - **2026-12-29 — Sidebar on real data (Completed)**: `AppSidebar` and `TopBar` are now async server components reading the user, item types, collections and item total from Neon via Prisma. Added `src/lib/db/item-types.ts` (`getItemTypes()`, limited to built-in types plus the user's own) and `getCurrentUser()`; shared queries are deduplicated per request with React's `cache()`. Sidebar folder icons use the same accent colour as the collection cards. Collection cards label their count ("6 items") and no longer overflow on narrow screens. The dashboard header now stays in place through a flexbox shell instead of `position: sticky`. `mock-data.ts` is unused but deliberately kept. Build and lint pass; verified in headless Chrome at desktop and mobile widths.
+- **2026-12-30 — Better Auth tables and specs (Completed)**: Switched the planned auth library from NextAuth v5 to Better Auth. The `better_auth` migration replaces the unused `Account`, `Session` and `VerificationToken` tables with Better Auth's `Account`, `Session`, `Verification` and `RateLimit`, moves passwords from `User` to `Account`, and turns `emailVerified` into a boolean while keeping existing values. The seed creates the demo login as a `credential` account using Better Auth's scrypt hashing; `bcryptjs` was removed. Rewrote the `auth-phase-1` to `auth-phase-3` specs. Sign-up, sign-in, sessions and rate limiting were tested against the new tables; build and lint pass. Sign-in itself is not built yet.

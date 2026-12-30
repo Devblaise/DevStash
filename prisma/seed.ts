@@ -1,7 +1,7 @@
 import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "better-auth/crypto";
 
 import { PrismaClient } from "../src/generated/prisma/client";
 import {
@@ -19,8 +19,6 @@ import {
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
-const BCRYPT_ROUNDS = 12;
-
 function dateDaysAgo(days: number): Date {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
@@ -28,11 +26,7 @@ function dateDaysAgo(days: number): Date {
 // Matched on email rather than id so an existing demo row is reused instead of
 // colliding with the unique email constraint. Returns the row's actual id.
 async function upsertDemoUser(): Promise<string> {
-  const data = {
-    ...demoUser,
-    password: await bcrypt.hash(DEMO_PASSWORD, BCRYPT_ROUNDS),
-    emailVerified: new Date(),
-  };
+  const data = { ...demoUser, emailVerified: true };
   const user = await prisma.user.upsert({
     where: { email: demoUser.email },
     update: data,
@@ -40,6 +34,17 @@ async function upsertDemoUser(): Promise<string> {
     select: { id: true },
   });
   return user.id;
+}
+
+// Better Auth keeps the password on a "credential" account whose accountId is
+// the user's own id, hashed with its default scrypt.
+async function upsertDemoCredentials(userId: string) {
+  const password = await hashPassword(DEMO_PASSWORD);
+  await prisma.account.upsert({
+    where: { providerId_accountId: { providerId: "credential", accountId: userId } },
+    update: { password },
+    create: { providerId: "credential", accountId: userId, userId, password },
+  });
 }
 
 // System types are shared (userId null) and keep stable ids, so they are
@@ -126,6 +131,7 @@ async function main() {
   }
 
   const userId = await upsertDemoUser();
+  await upsertDemoCredentials(userId);
   await upsertSystemItemTypes();
   await resetDemoData(userId);
   await createCollections(userId);

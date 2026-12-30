@@ -2,7 +2,7 @@ import { cache } from "react";
 
 import { prisma } from "@/lib/prisma";
 
-// Single swap point for authentication. Until Auth.js lands there is no session,
+// Single swap point for authentication. Until sign-in is built there is no session,
 // so every query is scoped to the seeded demo user.
 const DEMO_USER_EMAIL = "demo@devstash.dev";
 
