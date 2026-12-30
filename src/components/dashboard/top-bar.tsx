@@ -1,15 +1,13 @@
 import { Plus, Search } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserMenu } from "@/components/auth/user-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCurrentUser } from "@/lib/db/user";
-import { getInitials } from "@/lib/format";
 
 // Display-only header actions for Phase 1. Search and "New" are not wired up yet.
 export async function TopBar() {
   const user = await getCurrentUser();
-  const displayName = user.name ?? user.email;
 
   return (
     <div className="flex flex-1 items-center gap-3">
@@ -27,12 +25,12 @@ export async function TopBar() {
           <Plus className="size-4" />
           New
         </Button>
-        <Avatar className="size-8">
-          {user.image ? (
-            <AvatarImage src={user.image} alt={displayName} />
-          ) : null}
-          <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
-        </Avatar>
+        <UserMenu
+          name={user.name}
+          email={user.email}
+          image={user.image}
+          variant="avatar"
+        />
       </div>
     </div>
   );

@@ -9,9 +9,9 @@ import {
   Star,
 } from "lucide-react";
 
+import { UserMenu } from "@/components/auth/user-menu";
 import { Brand } from "@/components/dashboard/brand";
 import { TypeIcon } from "@/components/dashboard/type-icon";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -35,7 +35,6 @@ import { getCollections } from "@/lib/db/collections";
 import { getItemTypes } from "@/lib/db/item-types";
 import { getItemStats } from "@/lib/db/items";
 import { getCurrentUser } from "@/lib/db/user";
-import { getInitials } from "@/lib/format";
 
 // e.g. "Snippet" -> /items/snippets
 function typeHref(name: string) {
@@ -49,7 +48,6 @@ export async function AppSidebar() {
     getCollections(),
     getItemStats(),
   ]);
-  const displayName = user.name ?? user.email;
 
   const mainNav = [
     { title: "All Items", href: "/dashboard", icon: Boxes, badge: itemStats.total },
@@ -162,20 +160,12 @@ export async function AppSidebar() {
 
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg">
-              <Avatar className="size-8 rounded-md">
-                {user.image ? (
-                  <AvatarImage src={user.image} alt={displayName} />
-                ) : null}
-                <AvatarFallback className="rounded-md">{getInitials(displayName)}</AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col text-left leading-tight">
-                <span className="truncate text-sm font-medium">{displayName}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {user.email}
-                </span>
-              </div>
-            </SidebarMenuButton>
+            <UserMenu
+              name={user.name}
+              email={user.email}
+              image={user.image}
+              variant="sidebar"
+            />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

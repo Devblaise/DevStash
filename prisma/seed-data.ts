@@ -53,9 +53,6 @@ export const demoUser: SeedUser = {
   isPro: false,
 };
 
-// Public, development-only credentials — hashed by seed.ts before being stored.
-export const DEMO_PASSWORD = "12345678";
-
 // Built-in types available to every user (isSystem, no owner).
 export const systemItemTypes: SeedItemType[] = [
   { id: "type_snippet", name: "Snippet", icon: "Code", color: "#3b82f6" },

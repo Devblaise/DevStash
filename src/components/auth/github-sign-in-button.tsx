@@ -2,38 +2,47 @@
 
 import { useState } from "react";
 
+import { FormError } from "@/components/auth/form-error";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { GENERIC_AUTH_ERROR, getAuthErrorMessage } from "@/lib/auth-errors";
+
+// Resolves to an error message, or null when the browser is leaving for GitHub.
+async function startGitHubSignIn(): Promise<string | null> {
+  const { error } = await authClient.signIn.social({
+    provider: "github",
+    callbackURL: "/dashboard",
+    errorCallbackURL: "/sign-in",
+  });
+  return error ? getAuthErrorMessage(error) : null;
+}
 
 export function GitHubSignInButton() {
   const [isPending, setIsPending] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleClick() {
     setIsPending(true);
-    setHasError(false);
-    // On success the browser leaves for GitHub, so the button stays disabled.
-    const { error } = await authClient.signIn.social({
-      provider: "github",
-      callbackURL: "/dashboard",
-      errorCallbackURL: "/sign-in",
-    });
-    if (error) {
+    setError(null);
+    const message = await startGitHubSignIn().catch(() => GENERIC_AUTH_ERROR);
+    if (message) {
+      setError(message);
       setIsPending(false);
-      setHasError(true);
     }
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <Button size="lg" onClick={handleClick} disabled={isPending}>
-        Sign in with GitHub
+    <div className="flex flex-col gap-3">
+      <Button
+        variant="outline"
+        size="lg"
+        className="w-full"
+        onClick={handleClick}
+        disabled={isPending}
+      >
+        {isPending ? "Opening GitHub…" : "Sign in with GitHub"}
       </Button>
-      {hasError ? (
-        <p role="alert" className="text-sm text-destructive">
-          Could not reach GitHub sign-in. Please try again.
-        </p>
-      ) : null}
+      <FormError message={error} />
     </div>
   );
 }
