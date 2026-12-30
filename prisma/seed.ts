@@ -1,12 +1,10 @@
 import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import { hashPassword } from "better-auth/crypto";
 
 import { PrismaClient } from "../src/generated/prisma/client";
 import {
   collections,
-  DEMO_PASSWORD,
   demoUser,
   items,
   systemItemTypes,
@@ -15,6 +13,7 @@ import {
 
 // Seeds the demo dataset. Idempotent: the demo user's items, collections and
 // tags are cleared first, so re-running leaves no stale rows behind.
+// The demo user gets no password, so nobody can sign in as it.
 // Run with: npx prisma db seed
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -34,17 +33,6 @@ async function upsertDemoUser(): Promise<string> {
     select: { id: true },
   });
   return user.id;
-}
-
-// Better Auth keeps the password on a "credential" account whose accountId is
-// the user's own id, hashed with its default scrypt.
-async function upsertDemoCredentials(userId: string) {
-  const password = await hashPassword(DEMO_PASSWORD);
-  await prisma.account.upsert({
-    where: { providerId_accountId: { providerId: "credential", accountId: userId } },
-    update: { password },
-    create: { providerId: "credential", accountId: userId, userId, password },
-  });
 }
 
 // System types are shared (userId null) and keep stable ids, so they are
@@ -113,7 +101,7 @@ async function createItems(userId: string, tagIds: Map<string, string>) {
   }
 }
 
-// The demo password is public, so the account must never exist in production.
+// Demo data is for development only and must never exist in production.
 function assertNotProduction() {
   if (
     process.env.NODE_ENV === "production" ||
@@ -131,7 +119,6 @@ async function main() {
   }
 
   const userId = await upsertDemoUser();
-  await upsertDemoCredentials(userId);
   await upsertSystemItemTypes();
   await resetDemoData(userId);
   await createCollections(userId);
