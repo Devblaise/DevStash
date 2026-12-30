@@ -9,6 +9,7 @@ import {
   Star,
 } from "lucide-react";
 
+import { SignInNotification } from "@/components/auth/sign-in-notification";
 import { CollectionCard } from "@/components/dashboard/collection-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
@@ -20,6 +21,7 @@ import {
   getPinnedItems,
   getRecentItems,
 } from "@/lib/db/items";
+import { getCurrentUser } from "@/lib/db/user";
 
 // The dashboard reads per-user data, so it must be rendered per request rather
 // than prerendered and frozen at build time.
@@ -27,8 +29,23 @@ export const dynamic = "force-dynamic";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 
-export default async function DashboardPage() {
-  const [collections, itemStats, pinnedItems, recentItems] = await Promise.all([
+interface DashboardPageProps {
+  searchParams: Promise<{ signedIn?: string | string[] }>;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
+  const [
+    { signedIn },
+    user,
+    collections,
+    itemStats,
+    pinnedItems,
+    recentItems,
+  ] = await Promise.all([
+    searchParams,
+    getCurrentUser(),
     getCollections(),
     getItemStats(),
     getPinnedItems(),
@@ -53,6 +70,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      {signedIn ? <SignInNotification email={user.email} /> : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
           <nav className="flex items-center gap-1 text-xs text-muted-foreground">

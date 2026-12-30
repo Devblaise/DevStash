@@ -1,6 +1,6 @@
 # Current Feature
 
-**Auth phase 3: Sign-in, register and sign-out UI** — Replace the temporary sign-in page with designed pages, add registration, and add a user menu with sign out. Spec: `context/features/auth-phase-3-spec.md`.
+**Sign-in notification** — Show a notification on the dashboard when the user signs in.
 
 ## Status
 
@@ -8,15 +8,13 @@ Completed
 
 ## Goals
 
-- `/sign-in` has an email and password form, the GitHub button and a link to `/register`.
-- `/register` creates an account, then sends the user to `/sign-in` with a message.
-- Both forms validate with Zod, show clear errors and work with only the keyboard.
-- The sidebar user area and the top bar avatar open the same menu, with sign out.
+- A "Signed in" toast with the user's email appears after signing in with a password or GitHub.
+- It shows once per sign-in, not on a refresh or a normal visit to the dashboard.
 
 ## Notes
 
-- The forms call `authClient`, not Server Actions, because Better Auth's rate limits only apply to its own endpoints.
-- There is no `/profile` page, email verification or password reset yet.
+- Sign-in lands on `/dashboard?signedIn=1`; the dashboard shows the toast and removes the parameter.
+- This is an in-app notification only. There are no email alerts, because the project has no email service yet.
 
 ## History
 
@@ -41,3 +39,4 @@ Completed
 - **2026-12-30 — Auth phase 2: Email and password (Completed)**: Turned on Better Auth's email and password sign-up and sign-in in `src/lib/auth.ts`, with `autoSignIn: false`. An `after` hook makes sign-up return only `{ "success": true }`, because Better Auth's made-up user for an existing email has a different id format from Prisma's and gave away which emails were registered. Password length, hashing, rate limits and account linking stay at their defaults. Build and lint pass; sign-up, sign-in, sign-out, password length, `isPro` and rate limiting were tested against a production build, and GitHub sign-in was confirmed by hand. Not tested: GitHub being refused for an email with an unverified password account. There are no forms until phase 3. The demo password is public, so the demo user must not exist in the live database with it.
 - **2026-12-30 — Auth phase 3: Sign-in, register and sign-out UI (Completed)**: Replaced the temporary sign-in page with designed `/sign-in` and `/register` pages, and added a user menu with sign out, opened from the sidebar user area or the top bar avatar. Forms validate with Zod (`src/lib/validation/auth.ts`) and share `useAuthForm`; they call `authClient` rather than Server Actions so Better Auth's rate limits apply. GitHub failures without a known error address now go to `/sign-in` through `onAPIError.errorURL`. Added `zod` and the shadcn `label` and `dropdown-menu` components. Build and lint pass; registering, signing in, error messages, sign out, keyboard use and mobile were tested in a headless browser against a production build, and GitHub sign-in was confirmed by hand. Not tested: GitHub being refused in practice for an email with an unverified password account.
 - **2026-12-30 — Demo login removed (Completed)**: The seed no longer creates a password for the demo user, and the demo user's `credential` account and sessions were deleted from the development database. The demo user and its sample data remain, but nobody can sign in as it. Existing databases seeded earlier need the same cleanup.
+- **2026-12-30 — Sign-in notification (Completed)**: The dashboard shows a "Signed in" toast with the user's email after a password or GitHub sign-in. Both land on `/dashboard?signedIn=1` (`SIGNED_IN_URL` in `src/lib/auth-client.ts`); `SignInNotification` shows the toast and removes the parameter, so a refresh doesn't repeat it. Added `sonner` through shadcn, without `next-themes` because the app is always dark; the `Toaster` sits first in the dashboard layout so it is listening before page effects run. Build and lint pass; tested in a headless browser at desktop and mobile widths, and GitHub sign-in was confirmed by hand.

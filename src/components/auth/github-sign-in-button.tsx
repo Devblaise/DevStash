@@ -4,14 +4,14 @@ import { useState } from "react";
 
 import { FormError } from "@/components/auth/form-error";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
+import { authClient, SIGNED_IN_URL } from "@/lib/auth-client";
 import { GENERIC_AUTH_ERROR, getAuthErrorMessage } from "@/lib/auth-errors";
 
 // Resolves to an error message, or null when the browser is leaving for GitHub.
 async function startGitHubSignIn(): Promise<string | null> {
   const { error } = await authClient.signIn.social({
     provider: "github",
-    callbackURL: "/dashboard",
+    callbackURL: SIGNED_IN_URL,
     errorCallbackURL: "/sign-in",
   });
   return error ? getAuthErrorMessage(error) : null;

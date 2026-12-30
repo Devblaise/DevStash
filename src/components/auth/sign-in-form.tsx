@@ -4,7 +4,7 @@ import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { useAuthForm } from "@/hooks/use-auth-form";
-import { authClient } from "@/lib/auth-client";
+import { authClient, SIGNED_IN_URL } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { signInSchema } from "@/lib/validation/auth";
 
@@ -22,7 +22,7 @@ export function SignInForm({ initialError }: SignInFormProps) {
       const { error } = await authClient.signIn.email(values);
       if (error) return getAuthErrorMessage(error);
       // A full page load, so nothing cached while signed out is reused.
-      window.location.assign("/dashboard");
+      window.location.assign(SIGNED_IN_URL);
       return null;
     },
     initialError,
