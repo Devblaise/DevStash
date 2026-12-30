@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { CollectionCard } from "@/components/dashboard/collection-card";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
@@ -92,11 +93,15 @@ export default async function DashboardPage() {
         <h2 className="text-sm font-semibold text-muted-foreground">
           Recent Collections
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {recentCollections.map((collection) => (
-            <CollectionCard key={collection.id} collection={collection} />
-          ))}
-        </div>
+        {recentCollections.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {recentCollections.map((collection) => (
+              <CollectionCard key={collection.id} collection={collection} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="No collections yet" />
+        )}
       </section>
 
       {pinnedItems.length > 0 ? (
@@ -116,11 +121,15 @@ export default async function DashboardPage() {
         <h2 className="text-sm font-semibold text-muted-foreground">
           Recent Items
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {recentItems.map((item) => (
-            <ItemCard key={item.id} item={item} />
-          ))}
-        </div>
+        {recentItems.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {recentItems.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="No items yet" />
+        )}
       </section>
     </div>
   );
