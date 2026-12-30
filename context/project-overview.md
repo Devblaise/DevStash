@@ -101,7 +101,7 @@ Full-text search across **content, tags, titles, and types**.
 | File Storage | Cloudflare R2 | [developers.cloudflare.com/r2](https://developers.cloudflare.com/r2/) |
 | Caching | Redis *(optional)* | [redis.io](https://redis.io) |
 | CSS / UI | Tailwind CSS v4 + shadcn/ui | [tailwindcss.com](https://tailwindcss.com) · [ui.shadcn.com](https://ui.shadcn.com) |
-| Auth | NextAuth v5 / Auth.js | [authjs.dev](https://authjs.dev) |
+| Auth | Better Auth | [better-auth.com](https://www.better-auth.com) |
 | AI | OpenAI | [platform.openai.com](https://platform.openai.com) |
 | Payments | Stripe | [stripe.com](https://stripe.com) |
 | Deployment | Vercel *(likely)* | [vercel.com](https://vercel.com) |
@@ -111,7 +111,7 @@ Full-text search across **content, tags, titles, and types**.
 
 ## 🗃️ Data Model
 
-> Starting point — **expected to evolve**. The core domain models are below, followed by the Auth.js adapter models.
+> Starting point — **expected to evolve**. The core domain models are below, followed by the Better Auth models.
 
 ### Entity Relationships
 
@@ -132,11 +132,10 @@ erDiagram
 ```prisma
 model User {
   id                   String   @id @default(cuid())
-  name                 String?
+  name                 String
   email                String   @unique
-  emailVerified        DateTime?
+  emailVerified        Boolean  @default(false)
   image                String?
-  password             String?  // null for OAuth-only users
   isPro                Boolean  @default(false)
   stripeCustomerId     String?
   stripeSubscriptionId String?
@@ -146,7 +145,7 @@ model User {
   collections          Collection[]
   tags                 Tag[]
 
-  // Auth.js relations
+  // Better Auth relations
   accounts             Account[]
   sessions             Session[]
 
@@ -245,45 +244,67 @@ model ItemTag {
 }
 ```
 
-### Prisma Schema — Auth.js Adapter Models
+### Prisma Schema — Better Auth Models
 
-> Required by the [Prisma adapter](https://authjs.dev/getting-started/adapters/prisma) for NextAuth v5. Drop these in if you use the database adapter (vs. pure JWT sessions).
+> Required by [Better Auth](https://www.better-auth.com/docs/adapters/prisma). Field names are fixed by the library.
 
 ```prisma
 model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String?
-  access_token      String?
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String?
-  session_state     String?
+  id                    String    @id @default(cuid())
+  accountId             String // provider's user id; the User id for "credential"
+  providerId            String // "credential" | "github"
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String? // scrypt hash, "credential" accounts only
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, providerAccountId])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
-model VerificationToken {
+model Verification {
+  id         String   @id @default(cuid())
   identifier String
-  token      String
-  expires    DateTime
+  value      String
+  expiresAt  DateTime
 
-  @@unique([identifier, token])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// Counters live in the database because serverless instances share no memory.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
 }
 ```
 
@@ -306,9 +327,9 @@ graph TD
 ```mermaid
 flowchart LR
   User --> Login["Login Page"]
-  Login --> Auth["Auth.js (NextAuth v5)"]
+  Login --> Auth["Better Auth"]
   Auth --> Providers{"Email / GitHub"}
-  Providers --> Session["Session + JWT"]
+  Providers --> Session["Database session"]
   Session --> App["App Access"]
 ```
 

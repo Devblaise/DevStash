@@ -14,13 +14,12 @@ datasource db {
 // ─── Domain models ───────────────────────────────────────────────
 
 model User {
-  id                   String    @id @default(cuid())
-  name                 String?
-  email                String    @unique
-  emailVerified        DateTime?
+  id                   String  @id @default(cuid())
+  name                 String
+  email                String  @unique
+  emailVerified        Boolean @default(false)
   image                String?
-  password             String? // null for OAuth-only users
-  isPro                Boolean   @default(false)
+  isPro                Boolean @default(false)
   stripeCustomerId     String?
   stripeSubscriptionId String?
 
@@ -29,7 +28,7 @@ model User {
   collections Collection[]
   tags        Tag[]
 
-  // Auth.js relations
+  // Better Auth relations
   accounts Account[]
   sessions Session[]
 
@@ -127,40 +126,63 @@ model ItemTag {
   @@index([tagId])
 }
 
-// ─── Auth.js adapter models ──────────────────────────────────────
+// ─── Better Auth models ──────────────────────────────────────────
+// Field names are fixed by Better Auth (core schema, v1.7).
 
 model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String?
-  access_token      String?
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String?
-  session_state     String?
+  id                    String    @id @default(cuid())
+  accountId             String // provider's user id; the User id for "credential"
+  providerId            String // "credential" | "github"
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String? // scrypt hash, "credential" accounts only
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, providerAccountId])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
-model VerificationToken {
+model Verification {
+  id         String   @id @default(cuid())
   identifier String
-  token      String
-  expires    DateTime
+  value      String
+  expiresAt  DateTime
 
-  @@unique([identifier, token])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// Counters live in the database because serverless instances share no memory.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
 }

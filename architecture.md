@@ -78,8 +78,8 @@ erDiagram
   User       ||--o{ Collection : owns
   User       ||--o{ Tag        : owns
   User       ||--o{ ItemType   : "owns (custom only)"
-  User       ||--o{ Account    : "auth.js"
-  User       ||--o{ Session    : "auth.js"
+  User       ||--o{ Account    : "better auth"
+  User       ||--o{ Session    : "better auth"
   Collection ||--o{ Item       : contains
   ItemType   ||--o{ Item       : categorises
   Item       ||--o{ ItemTag    : has
@@ -143,7 +143,8 @@ flowchart TD
 
 There is no auth yet, but every query still needs an owner. `getCurrentUser()`
 resolves the seeded demo user by email and is the **single place** to swap for a
-real session once Auth.js lands.
+real session once sign-in is built (`context/features/auth-phase-1-spec.md`).
+The Better Auth tables already exist; passwords live on `Account`, not `User`.
 
 The layout and page both need the user, collections and item totals, so
 `getCurrentUser()`, `getItemTypes()`, `getCollections()` and `getItemStats()` are

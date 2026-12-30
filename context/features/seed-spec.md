@@ -10,7 +10,7 @@ Create a seed script (`prisma/seed.ts`) to populate the database with sample dat
 
 - **Email:** demo@devstash.dev
 - **Name:** Demo User
-- **Password:** 12345678 (hash with bcryptjs, 12 rounds)
+- **Password:** 12345678 (hashed with Better Auth's `hashPassword`, stored on the user's `credential` account)
 - **isPro:** false
 - **emailVerified:** current date
 
