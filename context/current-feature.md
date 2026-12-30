@@ -1,6 +1,6 @@
 # Current Feature
 
-**Auth phase 1: Better Auth setup and GitHub sign-in** — Set up Better Auth with GitHub sign-in, protect the dashboard, and show each user their own data instead of the demo user's. Spec: `context/features/auth-phase-1-spec.md`.
+**Auth phase 2: Email and password** — Turn on Better Auth's email and password sign-up and sign-in. Spec: `context/features/auth-phase-2-spec.md`.
 
 ## Status
 
@@ -8,17 +8,17 @@ Completed
 
 ## Goals
 
-- GitHub sign-in works through Better Auth, with database sessions.
-- `/dashboard` redirects to `/sign-in` without a valid session.
-- Every query is scoped to the signed-in user; the hard-coded demo email is gone.
-- Built-in item types come from a migration, so new users have them without the seed.
-- An empty dashboard and a dashboard error both show a friendly message.
+- Users can register and sign in with an email and password through `/api/auth/*`.
+- Sign-up answers the same way for new and existing emails.
+- Sign-in and sign-up are limited to 3 attempts per 10 seconds.
+- The seeded demo user can sign in.
+- GitHub sign-in still works, and never links to an unverified password account.
 
 ## Notes
 
-- `src/proxy.ts` only checks that a session cookie exists. The real check is in `getCurrentUser()`.
-- `/sign-in` is temporary. Email/password is phase 2; designed pages and sign out are phase 3.
-- The demo user cannot sign in until phase 2 adds email/password.
+- There are no forms yet; they are phase 3. Until then, email and password only work through the API.
+- Rate limits only apply to requests to `/api/auth/*`, and are off in development.
+- The demo password is public. Remove the demo user from the live database, or give it a private password, before deploying.
 
 ## History
 
@@ -40,3 +40,4 @@ Completed
 - **2026-12-29 — Sidebar on real data (Completed)**: `AppSidebar` and `TopBar` are now async server components reading the user, item types, collections and item total from Neon via Prisma. Added `src/lib/db/item-types.ts` (`getItemTypes()`, limited to built-in types plus the user's own) and `getCurrentUser()`; shared queries are deduplicated per request with React's `cache()`. Sidebar folder icons use the same accent colour as the collection cards. Collection cards label their count ("6 items") and no longer overflow on narrow screens. The dashboard header now stays in place through a flexbox shell instead of `position: sticky`. `mock-data.ts` is unused but deliberately kept. Build and lint pass; verified in headless Chrome at desktop and mobile widths.
 - **2026-12-30 — Better Auth tables and specs (Completed)**: Switched the planned auth library from NextAuth v5 to Better Auth. The `better_auth` migration replaces the unused `Account`, `Session` and `VerificationToken` tables with Better Auth's `Account`, `Session`, `Verification` and `RateLimit`, moves passwords from `User` to `Account`, and turns `emailVerified` into a boolean while keeping existing values. The seed creates the demo login as a `credential` account using Better Auth's scrypt hashing; `bcryptjs` was removed. Rewrote the `auth-phase-1` to `auth-phase-3` specs. Sign-up, sign-in, sessions and rate limiting were tested against the new tables; build and lint pass. Sign-in itself is not built yet.
 - **2026-12-30 — Auth phase 1: Better Auth setup and GitHub sign-in (Completed)**: Added the Better Auth config (`src/lib/auth.ts`, Prisma adapter, database sessions and rate limits), its client and API route, and a temporary `/sign-in` page with a GitHub button. `src/proxy.ts` redirects visitors without a session cookie; `getCurrentUser()` validates the session, replacing the hard-coded demo user, so every query is scoped to the signed-in user. The `system_item_types` migration adds the 7 built-in types without the seed. Added "No items yet" and "No collections yet" messages and an error page with "Try again"; `src/app/error.tsx` reuses it because `dashboard/error.tsx` cannot catch errors from the dashboard's own layout. Build and lint pass; redirects, data scoping and the error page were tested against a production build, and GitHub sign-in was confirmed by hand. Known gaps: the demo user cannot sign in until phase 2, and there is no sign out until phase 3.
+- **2026-12-30 — Auth phase 2: Email and password (Completed)**: Turned on Better Auth's email and password sign-up and sign-in in `src/lib/auth.ts`, with `autoSignIn: false`. An `after` hook makes sign-up return only `{ "success": true }`, because Better Auth's made-up user for an existing email has a different id format from Prisma's and gave away which emails were registered. Password length, hashing, rate limits and account linking stay at their defaults. Build and lint pass; sign-up, sign-in, sign-out, password length, `isPro` and rate limiting were tested against a production build, and GitHub sign-in was confirmed by hand. Not tested: GitHub being refused for an email with an unverified password account. There are no forms until phase 3. The demo password is public, so the demo user must not exist in the live database with it.
