@@ -1,11 +1,16 @@
+import type { ReactNode } from "react";
+
 interface EmptyStateProps {
   message: string;
+  // A button that helps fill the empty space.
+  children?: ReactNode;
 }
 
-export function EmptyState({ message }: EmptyStateProps) {
+export function EmptyState({ message, children }: EmptyStateProps) {
   return (
-    <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-      {message}
-    </p>
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <p>{message}</p>
+      {children}
+    </div>
   );
 }

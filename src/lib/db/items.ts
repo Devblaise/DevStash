@@ -102,15 +102,16 @@ export interface ItemPage {
 }
 
 /**
- * One page of the current user's items of a type, most recently updated first.
- * A page past the end gives the last one, e.g. after its only item is deleted.
+ * One page of the current user's items of a type or in a collection, most
+ * recently updated first. A page past the end gives the last one, e.g. after
+ * its only item is deleted.
  */
-export async function getItemsByType(
-  typeId: string,
+export async function getItemPage(
+  filter: { typeId: string } | { collectionId: string },
   requestedPage: number,
 ): Promise<ItemPage> {
   const userId = await getCurrentUserId();
-  const where = { userId, typeId };
+  const where = { ...filter, userId };
 
   const total = await prisma.item.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));

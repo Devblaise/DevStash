@@ -1,16 +1,13 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { z } from "zod";
 
-import { Prisma } from "@/generated/prisma/client";
 import { itemSelect, toItemWithMeta, type ItemWithMeta } from "@/lib/db/items";
-import { getCurrentUserId } from "@/lib/db/user";
 import { prisma } from "@/lib/prisma";
+import { ActionError, runForUser } from "@/lib/run-action";
 import { getItemSchema, isCreatableType } from "@/lib/validation/items";
 import type { ActionResult } from "@/types/actions";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
 // Also used for someone else's item, so it doesn't reveal that the id exists.
 const NOT_FOUND_ERROR = "This item no longer exists.";
 
@@ -20,36 +17,8 @@ const flagSchema = z.union([
   z.strictObject({ isPinned: z.boolean() }),
 ]);
 
-/** An error whose message is meant for the user. */
-class ItemActionError extends Error {}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof ItemActionError) return error.message;
-  // P2025: Prisma found no row to update or delete.
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2025"
-  ) {
-    return NOT_FOUND_ERROR;
-  }
-  console.error("Item action failed", error);
-  return GENERIC_ERROR;
-}
-
-/** Runs an action for the signed-in user, then refreshes the page's data. */
-async function runForUser<T>(
-  work: (userId: string) => Promise<T>,
-): Promise<ActionResult<T>> {
-  // Outside the try, because its redirect to /sign-in works by throwing.
-  const userId = await getCurrentUserId();
-  try {
-    const data = await work(userId);
-    refresh();
-    return { success: true, data, error: null };
-  } catch (error) {
-    return { success: false, data: null, error: getErrorMessage(error) };
-  }
-}
+// P2025: Prisma found no row to update or delete.
+const RUN_OPTIONS = { prismaErrors: { P2025: NOT_FOUND_ERROR } };
 
 // The database only checks that the collection exists, not who owns it.
 async function requireOwnCollection(
@@ -61,7 +30,7 @@ async function requireOwnCollection(
     where: { id: collectionId, userId },
   });
   if (count === 0) {
-    throw new ItemActionError("This collection no longer exists.");
+    throw new ActionError("This collection no longer exists.");
   }
 }
 
@@ -107,7 +76,7 @@ export async function createItem(
       }),
     ]);
     return toItemWithMeta(item);
-  });
+  }, RUN_OPTIONS);
 }
 
 export async function updateItem(
@@ -121,7 +90,7 @@ export async function updateItem(
       where: { id, userId },
       select: { typeId: true },
     });
-    if (!existing) throw new ItemActionError(NOT_FOUND_ERROR);
+    if (!existing) throw new ActionError(NOT_FOUND_ERROR);
 
     const { tags, collectionId, ...fields } = getItemSchema(
       existing.typeId,
@@ -144,14 +113,14 @@ export async function updateItem(
       }),
     ]);
     return toItemWithMeta(item);
-  });
+  }, RUN_OPTIONS);
 }
 
 export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   return runForUser(async (userId) => {
     await prisma.item.delete({ where: { id: idSchema.parse(itemId), userId } });
     return null;
-  });
+  }, RUN_OPTIONS);
 }
 
 async function setFlag(
@@ -164,7 +133,7 @@ async function setFlag(
       where,
       select: { updatedAt: true },
     });
-    if (!existing) throw new ItemActionError(NOT_FOUND_ERROR);
+    if (!existing) throw new ActionError(NOT_FOUND_ERROR);
 
     // Keeps the old updatedAt, which Prisma would otherwise change and so move
     // the item to the top of Recent Items.
@@ -174,7 +143,7 @@ async function setFlag(
       select: itemSelect,
     });
     return toItemWithMeta(item);
-  });
+  }, RUN_OPTIONS);
 }
 
 export async function setItemFavorite(

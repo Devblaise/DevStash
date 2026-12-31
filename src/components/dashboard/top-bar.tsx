@@ -1,19 +1,14 @@
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 import { UserMenu } from "@/components/auth/user-menu";
-import { NewItemDialog } from "@/components/items/new-item-dialog";
+import { CollectionDialog } from "@/components/collections/collection-dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getCollections } from "@/lib/db/collections";
-import { getItemTypes } from "@/lib/db/item-types";
 import { getCurrentUser } from "@/lib/db/user";
 
 // Search is display-only for now.
 export async function TopBar() {
-  const [user, itemTypes, collections] = await Promise.all([
-    getCurrentUser(),
-    getItemTypes(),
-    getCollections(),
-  ]);
+  const user = await getCurrentUser();
 
   return (
     <div className="flex flex-1 items-center gap-3">
@@ -28,11 +23,19 @@ export async function TopBar() {
         />
       </div>
       <div className="ml-auto flex items-center gap-3">
-        <NewItemDialog
-          label="New"
-          itemTypes={itemTypes}
-          collections={collections.map(({ id, name }) => ({ id, name }))}
-        />
+        <CollectionDialog
+          trigger={
+            <Button
+              aria-label="New Collection"
+              className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
+            />
+          }
+        >
+          <Plus className="size-4" />
+          <span>
+            <span className="max-sm:hidden">New </span>Collection
+          </span>
+        </CollectionDialog>
         <UserMenu
           name={user.name}
           email={user.email}

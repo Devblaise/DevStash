@@ -86,3 +86,14 @@ export const getCollections = cache(async (): Promise<CollectionWithMeta[]> => {
     };
   });
 });
+
+/**
+ * One of the current user's collections. Taken from the full list, which the
+ * sidebar loads on every page anyway.
+ */
+export async function getCollection(
+  id: string,
+): Promise<CollectionWithMeta | undefined> {
+  const collections = await getCollections();
+  return collections.find((collection) => collection.id === id);
+}

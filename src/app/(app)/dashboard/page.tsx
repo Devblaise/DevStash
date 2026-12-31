@@ -6,11 +6,13 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
+  Plus,
   SlidersHorizontal,
   Star,
 } from "lucide-react";
 
 import { SignInNotification } from "@/components/auth/sign-in-notification";
+import { CollectionDialog } from "@/components/collections/collection-dialog";
 import { CollectionCard } from "@/components/dashboard/collection-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
@@ -117,7 +119,12 @@ export default async function DashboardPage({
             ))}
           </div>
         ) : (
-          <EmptyState message="No collections yet" />
+          <EmptyState message="No collections yet">
+            <CollectionDialog trigger={<Button variant="outline" />}>
+              <Plus />
+              New Collection
+            </CollectionDialog>
+          </EmptyState>
         )}
       </section>
 
