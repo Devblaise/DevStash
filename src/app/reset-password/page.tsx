@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -6,6 +7,8 @@ import { FormError } from "@/components/auth/form-error";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { isEmailPasswordEnabled } from "@/lib/auth";
 import { INVALID_RESET_LINK_ERROR } from "@/lib/auth-errors";
+
+export const metadata: Metadata = { title: "Choose a new password" };
 
 interface ResetPasswordPageProps {
   searchParams: Promise<{ token?: string | string[] }>;

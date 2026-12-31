@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   Boxes,
   ChevronRight,
@@ -23,9 +24,7 @@ import {
 } from "@/lib/db/items";
 import { getCurrentUser } from "@/lib/db/user";
 
-// The dashboard reads per-user data, so it must be rendered per request rather
-// than prerendered and frozen at build time.
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Dashboard" };
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 
@@ -73,7 +72,7 @@ export default async function DashboardPage({
       {signedIn ? <SignInNotification email={user.email} /> : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <nav className="flex items-center gap-1 text-xs text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
             <span>Workspace</span>
             <ChevronRight className="size-3" />
             <span className="text-foreground">All Items</span>
@@ -91,10 +90,10 @@ export default async function DashboardPage({
             Filters
           </Button>
           <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
-            <Button variant="ghost" size="icon-sm" disabled>
+            <Button variant="ghost" size="icon-sm" aria-label="Grid view" disabled>
               <LayoutGrid className="size-4" />
             </Button>
-            <Button variant="ghost" size="icon-sm" disabled>
+            <Button variant="ghost" size="icon-sm" aria-label="List view" disabled>
               <List className="size-4" />
             </Button>
           </div>

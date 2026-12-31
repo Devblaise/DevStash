@@ -10,9 +10,9 @@ links — in one searchable workspace.
 
 ## Status
 
-Early development. The dashboard UI is built, and its main area reads from a real
-PostgreSQL database. Authentication, mutations, search and AI features are not
-implemented yet — see [Roadmap](#roadmap).
+Early development. The dashboard reads from a real PostgreSQL database, and users
+sign in with GitHub or an email and password. Mutations, search and AI features are
+not implemented yet — see [Roadmap](#roadmap).
 
 ## Stack
 
@@ -71,6 +71,20 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/neondb
 
 # Direct (unpooled) connection — used by the Prisma CLI and migrations
 DIRECT_URL="postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/neondb?sslmode=verify-full&channel_binding=require"
+
+# Sign-in. Use a different secret for local and live: openssl rand -base64 32
+BETTER_AUTH_SECRET=""
+BETTER_AUTH_URL="http://localhost:3000"
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
+
+# Email. Without EMAIL_FROM, emails only reach the Resend account owner.
+RESEND_API_KEY=""
+# EMAIL_FROM="DevStash <security@yourdomain.com>"
+
+# Optional: turns email and password sign-in off, leaving GitHub only. Use it on
+# the live site until EMAIL_FROM is set, or people can't reset their passwords.
+# EMAIL_PASSWORD_ENABLED="false"
 ```
 
 Two URLs, on purpose:
@@ -146,10 +160,10 @@ Built:
 - 🗂️ Collections with real item counts and an accent colour derived from their dominant type
 - 📌 Pinned and recent items, with code previews, tags and file chips
 - 🧩 Seven item types — Snippet, Prompt, Note, Command, File, Image, Link
+- 🔐 GitHub and email sign-in, password reset and sign-in emails
 
 Not yet:
 
-- 🔐 Authentication (email + GitHub OAuth)
 - ✍️ Creating and editing items
 - 🔍 Full-text search
 - 📎 File uploads
@@ -171,6 +185,7 @@ flowchart LR
   style A fill:#065f46,color:#fff
   style B fill:#065f46,color:#fff
   style C fill:#065f46,color:#fff
+  style D fill:#065f46,color:#fff
 ```
 
 Green is done. Detail lives in `context/project-overview.md`.

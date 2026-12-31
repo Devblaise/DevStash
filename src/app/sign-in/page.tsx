@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -8,6 +9,8 @@ import { SignInForm } from "@/components/auth/sign-in-form";
 import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getOAuthErrorMessage } from "@/lib/auth-errors";
 import { getSession } from "@/lib/db/user";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 interface SignInPageProps {
   searchParams: Promise<{

@@ -1,3 +1,5 @@
+import "server-only";
+
 import { cache } from "react";
 
 import { getItemTypes, type ItemTypeSummary } from "@/lib/db/item-types";

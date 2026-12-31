@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -5,6 +6,8 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterForm } from "@/components/auth/register-form";
 import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getSession } from "@/lib/db/user";
+
+export const metadata: Metadata = { title: "Create an account" };
 
 export default async function RegisterPage() {
   if (await getSession()) redirect("/dashboard");
