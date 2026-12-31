@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { createWithinPlan } from "@/lib/db/plan";
 import { prisma } from "@/lib/prisma";
 import { ActionError, runForUser } from "@/lib/run-action";
 import { collectionSchema } from "@/lib/validation/collections";
@@ -26,7 +27,9 @@ export async function createCollection(
 ): Promise<ActionResult<null>> {
   return runForUser(async (userId) => {
     const data = collectionSchema.parse(values);
-    await prisma.collection.create({ data: { ...data, userId } });
+    await createWithinPlan(userId, "collections", (tx) =>
+      tx.collection.create({ data: { ...data, userId } }),
+    );
     return null;
   }, RUN_OPTIONS);
 }

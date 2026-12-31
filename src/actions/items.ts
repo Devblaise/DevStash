@@ -2,7 +2,9 @@
 
 import { z } from "zod";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { itemSelect, toItemWithMeta, type ItemWithMeta } from "@/lib/db/items";
+import { createWithinPlan } from "@/lib/db/plan";
 import { prisma } from "@/lib/prisma";
 import { ActionError, runForUser } from "@/lib/run-action";
 import { getItemSchema, isCreatableType } from "@/lib/validation/items";
@@ -34,8 +36,12 @@ async function requireOwnCollection(
   }
 }
 
-function createMissingTags(userId: string, names: string[]) {
-  return prisma.tag.createMany({
+function createMissingTags(
+  db: Prisma.TransactionClient,
+  userId: string,
+  names: string[],
+) {
+  return db.tag.createMany({
     data: names.map((name) => ({ userId, name })),
     skipDuplicates: true,
   });
@@ -59,9 +65,9 @@ export async function createItem(
       getItemSchema(validTypeId).parse(values);
     await requireOwnCollection(userId, collectionId);
 
-    const [, item] = await prisma.$transaction([
-      createMissingTags(userId, tags),
-      prisma.item.create({
+    const item = await createWithinPlan(userId, "items", async (tx) => {
+      await createMissingTags(tx, userId, tags);
+      return tx.item.create({
         data: {
           ...fields,
           contentType: "text",
@@ -73,8 +79,8 @@ export async function createItem(
           tags: connectTags(userId, tags),
         },
         select: itemSelect,
-      }),
-    ]);
+      });
+    });
     return toItemWithMeta(item);
   }, RUN_OPTIONS);
 }
@@ -110,7 +116,7 @@ export async function updateItem(
         },
         select: { id: true },
       }),
-      createMissingTags(userId, tags),
+      createMissingTags(prisma, userId, tags),
       prisma.itemTag.deleteMany({ where: { itemId: id, item: { userId } } }),
       prisma.item.update({
         where: { id, userId },

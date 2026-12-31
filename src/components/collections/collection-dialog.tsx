@@ -8,6 +8,7 @@ import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { DiscardChangesDialog } from "@/components/items/discard-changes-dialog";
+import { PlanLimitNotice } from "@/components/plan-limit-notice";
 import { TextareaField } from "@/components/textarea-field";
 import {
   Dialog,
@@ -83,6 +84,8 @@ function CollectionForm({ collection, onChange, onSaved }: CollectionFormProps) 
 
 interface CollectionDialogProps {
   collection?: EditableCollection;
+  // The plan has no room for another collection.
+  isLimitReached?: boolean;
   // The button that opens the dialog, and what it shows.
   trigger: ReactElement;
   children: ReactNode;
@@ -91,11 +94,19 @@ interface CollectionDialogProps {
 /** Creates a collection, or edits the given one. */
 export function CollectionDialog({
   collection,
+  isLimitReached = false,
   trigger,
   children,
 }: CollectionDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
+  // Set on opening, so creating the last one doesn't replace the form.
+  const [showsLimit, setShowsLimit] = useState(false);
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
+
+  function open() {
+    setShowsLimit(isLimitReached);
+    setIsOpen(true);
+  }
 
   function close() {
     setIsOpen(false);
@@ -107,7 +118,7 @@ export function CollectionDialog({
     <>
       <Dialog
         open={isOpen}
-        onOpenChange={(open) => (open ? setIsOpen(true) : guard(close))}
+        onOpenChange={(shouldOpen) => (shouldOpen ? open() : guard(close))}
       >
         <DialogTrigger render={trigger}>{children}</DialogTrigger>
         <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto">
@@ -116,11 +127,15 @@ export function CollectionDialog({
               {collection ? "Edit collection" : "New collection"}
             </DialogTitle>
           </DialogHeader>
-          <CollectionForm
-            collection={collection}
-            onChange={markDirty}
-            onSaved={close}
-          />
+          {showsLimit ? (
+            <PlanLimitNotice resource="collections" />
+          ) : (
+            <CollectionForm
+              collection={collection}
+              onChange={markDirty}
+              onSaved={close}
+            />
+          )}
         </DialogContent>
       </Dialog>
       <DiscardChangesDialog {...dialogProps} />

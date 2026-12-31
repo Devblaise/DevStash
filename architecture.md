@@ -123,6 +123,7 @@ flowchart TD
   Shell --> Types["db/item-types.ts"]
   Shell --> User["db/user.ts"]
   TopBar["TopBar"] --> User
+  TopBar --> Collections
   Collections --> Types
   Collections --> User
   Types --> User
@@ -140,6 +141,7 @@ flowchart TD
 | `db/item-types.ts` | `getItemTypes()` |
 | `db/collections.ts` | `getCollections()` |
 | `db/items.ts` | `getPinnedItems()`, `getRecentItems(limit = 10)`, `getItemStats()` |
+| `db/plan.ts` | `createWithinPlan()` — enforces the free plan's limits when creating |
 
 ### Scoping to the signed-in user
 
