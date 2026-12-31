@@ -48,10 +48,12 @@ devstash/
 │   └── seed.ts                # idempotent seeding logic
 ├── scripts/
 │   └── test-db.ts             # standalone connectivity check (npm run db:test)
+├── assets/fonts/              # Geist, for the preview image
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx         # root layout, dark mode, fonts, metadata
 │   │   ├── page.tsx           # home page (static)
+│   │   ├── opengraph-image.tsx # preview image for shared links
 │   │   └── (app)/             # signed-in pages; not part of the URL
 │   │       ├── layout.tsx     # sidebar + header shell
 │   │       ├── dashboard/     # the dashboard (async server component)
