@@ -3,6 +3,7 @@ import "server-only";
 import { highlightCode } from "@lezer/highlight";
 
 import { codeHighlighter, findLanguage } from "@/lib/code-highlight";
+import { cn } from "@/lib/utils";
 
 // More than fits in the preview, so long code isn't highlighted for nothing.
 const PREVIEW_MAX_LINES = 10;
@@ -37,10 +38,15 @@ async function getTokens(code: string, language: string): Promise<CodeToken[]> {
 interface CodePreviewProps {
   code: string;
   language: string;
+  className?: string;
 }
 
 /** The first lines of code, highlighted on the server. */
-export async function CodePreview({ code, language }: CodePreviewProps) {
+export async function CodePreview({
+  code,
+  language,
+  className: preClassName,
+}: CodePreviewProps) {
   const start = code
     .slice(0, PREVIEW_MAX_LENGTH)
     .split("\n", PREVIEW_MAX_LINES)
@@ -48,7 +54,12 @@ export async function CodePreview({ code, language }: CodePreviewProps) {
   const tokens = await getTokens(start, language);
 
   return (
-    <pre className="max-h-28 overflow-hidden rounded-md bg-(--code-background) p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
+    <pre
+      className={cn(
+        "max-h-28 overflow-hidden rounded-md bg-(--code-background) p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap",
+        preClassName,
+      )}
+    >
       {tokens.map(({ text, className }, index) =>
         className ? (
           <span key={index} className={className}>
