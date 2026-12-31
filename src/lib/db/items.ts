@@ -147,8 +147,11 @@ export interface ItemTypeCount extends ItemTypeSummary {
   count: number;
 }
 
-/** Every item type available to the current user, with how many items use it. */
-export async function getItemTypeCounts(): Promise<ItemTypeCount[]> {
+/**
+ * Every item type available to the current user, with how many items use it.
+ * Cached per request, so the sidebar and page share one result.
+ */
+export const getItemTypeCounts = cache(async (): Promise<ItemTypeCount[]> => {
   const userId = await getCurrentUserId();
   const [types, rows] = await Promise.all([
     getItemTypes(),
@@ -160,4 +163,4 @@ export async function getItemTypeCounts(): Promise<ItemTypeCount[]> {
   ]);
   const countById = new Map(rows.map((row) => [row.typeId, row._count._all]));
   return types.map((type) => ({ ...type, count: countById.get(type.id) ?? 0 }));
-}
+});

@@ -97,9 +97,9 @@ export async function updateItem(
     ).parse(values);
     await requireOwnCollection(userId, collectionId);
 
-    const [, , item] = await prisma.$transaction([
-      createMissingTags(userId, tags),
-      prisma.itemTag.deleteMany({ where: { itemId: id, item: { userId } } }),
+    const [, , , item] = await prisma.$transaction([
+      // First, because it locks the item: a second save sent at the same time
+      // waits here, instead of adding the same tags twice and failing.
       prisma.item.update({
         where: { id, userId },
         data: {
@@ -107,8 +107,14 @@ export async function updateItem(
           collection: collectionId
             ? { connect: { id: collectionId } }
             : { disconnect: true },
-          tags: connectTags(userId, tags),
         },
+        select: { id: true },
+      }),
+      createMissingTags(userId, tags),
+      prisma.itemTag.deleteMany({ where: { itemId: id, item: { userId } } }),
+      prisma.item.update({
+        where: { id, userId },
+        data: { tags: connectTags(userId, tags) },
         select: itemSelect,
       }),
     ]);
