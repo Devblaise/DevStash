@@ -27,11 +27,19 @@ interface PageLinksProps {
   path: string;
   page: number;
   pageCount: number;
+  // Search text to keep in the links.
+  search?: string;
 }
 
 /** Previous and Next links; nothing when everything fits on one page. */
-export function PageLinks({ path, page, pageCount }: PageLinksProps) {
+export function PageLinks({ path, page, pageCount, search }: PageLinksProps) {
   if (pageCount <= 1) return null;
+
+  function getHref(target: number) {
+    const params = new URLSearchParams(search ? { q: search } : undefined);
+    params.set("page", String(target));
+    return `${path}?${params}`;
+  }
 
   return (
     <nav
@@ -40,14 +48,14 @@ export function PageLinks({ path, page, pageCount }: PageLinksProps) {
     >
       <PageLink
         label="Previous"
-        href={page > 1 ? `${path}?page=${page - 1}` : null}
+        href={page > 1 ? getHref(page - 1) : null}
       />
       <span className="text-muted-foreground">
         Page {page} of {pageCount}
       </span>
       <PageLink
         label="Next"
-        href={page < pageCount ? `${path}?page=${page + 1}` : null}
+        href={page < pageCount ? getHref(page + 1) : null}
       />
     </nav>
   );

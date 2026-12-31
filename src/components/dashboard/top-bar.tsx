@@ -1,27 +1,22 @@
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
+import { headers } from "next/headers";
 
 import { UserMenu } from "@/components/auth/user-menu";
 import { CollectionDialog } from "@/components/collections/collection-dialog";
+import { SearchForm } from "@/components/dashboard/search-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { getCurrentUser } from "@/lib/db/user";
 
-// Search is display-only for now.
 export async function TopBar() {
-  const user = await getCurrentUser();
+  const [user, requestHeaders] = await Promise.all([
+    getCurrentUser(),
+    headers(),
+  ]);
+  const isMac = (requestHeaders.get("user-agent") ?? "").includes("Mac OS X");
 
   return (
     <div className="flex flex-1 items-center gap-3">
-      <div className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          aria-label="Search"
-          placeholder="Search content, tags, titles & types…"
-          className="pl-9"
-          disabled
-        />
-      </div>
+      <SearchForm isMac={isMac} />
       <div className="ml-auto flex items-center gap-3">
         <CollectionDialog
           trigger={

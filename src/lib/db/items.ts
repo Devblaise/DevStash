@@ -4,6 +4,8 @@ import { cache } from "react";
 
 import { getItemTypes, type ItemTypeSummary } from "@/lib/db/item-types";
 import { getCurrentUserId } from "@/lib/db/user";
+import type { Prisma } from "@/generated/prisma/client";
+import { getTypeSlug } from "@/lib/item-type-slug";
 import { prisma } from "@/lib/prisma";
 
 const RECENT_ITEMS_LIMIT = 10;
@@ -94,6 +96,52 @@ export async function getRecentItems(
   return rows.map(toItemWithMeta);
 }
 
+interface SearchFilter {
+  AND: Prisma.ItemWhereInput[];
+}
+
+function containsText(text: string) {
+  // Prisma leaves LIKE's special characters as they are, so "_" would match
+  // every item.
+  const escaped = text.replace(/[\\%_]/g, "\\$&");
+  return { contains: escaped, mode: "insensitive" } as const;
+}
+
+function matchWord(word: string, types: ItemTypeSummary[]) {
+  const text = containsText(word);
+  const conditions: Prisma.ItemWhereInput[] = [
+    { title: text },
+    { description: text },
+    { content: text },
+    { url: text },
+    { fileName: text },
+    { language: text },
+  ];
+
+  // Empty for "#" alone, which would match every tag.
+  const tag = word.replace(/^#+/, "");
+  if (tag) {
+    conditions.push({ tags: { some: { tag: { name: containsText(tag) } } } });
+  }
+
+  const typeName = word.toLowerCase();
+  const typeIds = types
+    .filter(
+      ({ name }) =>
+        name.toLowerCase() === typeName || getTypeSlug(name) === typeName,
+    )
+    .map(({ id }) => id);
+  if (typeIds.length > 0) conditions.push({ typeId: { in: typeIds } });
+
+  return { OR: conditions };
+}
+
+/** Filter for items where every word is found in at least one field. */
+export async function getSearchFilter(words: string[]): Promise<SearchFilter> {
+  const types = await getItemTypes();
+  return { AND: words.map((word) => matchWord(word, types)) };
+}
+
 export interface ItemPage {
   items: ItemWithMeta[];
   total: number;
@@ -102,12 +150,12 @@ export interface ItemPage {
 }
 
 /**
- * One page of the current user's items of a type or in a collection, most
- * recently updated first. A page past the end gives the last one, e.g. after
- * its only item is deleted.
+ * One page of the current user's items that match the filter, most recently
+ * updated first. A page past the end gives the last one, e.g. after its only
+ * item is deleted.
  */
 export async function getItemPage(
-  filter: { typeId: string } | { collectionId: string },
+  filter: { typeId: string } | { collectionId: string } | SearchFilter,
   requestedPage: number,
 ): Promise<ItemPage> {
   const userId = await getCurrentUserId();
