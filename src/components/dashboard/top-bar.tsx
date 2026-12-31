@@ -15,6 +15,7 @@ export async function TopBar() {
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
+          aria-label="Search"
           placeholder="Search content, tags, titles & types…"
           className="pl-9"
           disabled

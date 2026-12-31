@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DevStash",
+  title: { default: "DevStash", template: "%s | DevStash" },
   description: "Store Smarter. Build Faster. A developer knowledge hub.",
 };
 

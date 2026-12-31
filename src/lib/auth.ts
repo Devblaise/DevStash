@@ -1,9 +1,12 @@
+import "server-only";
+
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 
+import { sendPasswordResetEmail } from "@/lib/password-reset-email";
 import { prisma } from "@/lib/prisma";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 
@@ -12,6 +15,11 @@ function requireEnv(name: string): string {
   if (!value) throw new Error(`${name} is not set — check your .env file.`);
   return value;
 }
+
+// On unless EMAIL_PASSWORD_ENABLED is "false". Turn it off where reset emails
+// can't be delivered yet, so nobody creates a password they can't recover.
+export const isEmailPasswordEnabled =
+  process.env.EMAIL_PASSWORD_ENABLED !== "false";
 
 // Better Auth also reports a new session when it only refreshes one, so the
 // email is limited to the endpoints that sign someone in.
@@ -41,6 +49,7 @@ const afterAuth = createAuthMiddleware(async (ctx) => {
       signedInAt: session.createdAt,
       ipAddress: session.ipAddress,
       userAgent: session.userAgent,
+      resetUrl: new URL("/forgot-password", ctx.context.baseURL).href,
     }),
   );
 });
@@ -51,7 +60,20 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // Without auto sign-in, sign-up also succeeds for an existing email, so it
   // does not reveal who has an account.
-  emailAndPassword: { enabled: true, autoSignIn: false },
+  emailAndPassword: {
+    enabled: isEmailPasswordEnabled,
+    autoSignIn: false,
+    // Left out when disabled, which makes Better Auth refuse reset requests.
+    // Sent after the response, so its timing doesn't reveal who has an account.
+    sendResetPassword: isEmailPasswordEnabled
+      ? async ({ user, url, token }) =>
+          after(() => sendPasswordResetEmail({ email: user.email, url, token }))
+      : undefined,
+    revokeSessionsOnPasswordReset: true,
+  },
+  // Only hashes of reset tokens are stored, so a leaked database can't be used
+  // to reset passwords.
+  verification: { storeIdentifier: "hashed" },
   hooks: { after: afterAuth },
   socialProviders: {
     github: {

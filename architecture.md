@@ -30,9 +30,10 @@ flowchart LR
   Client -.->|hydrates| Browser
 ```
 
-**Key decision:** reads happen in server components. There are no API routes and no
-Server Actions yet, because nothing mutates data. `context/coding-standards.md`
-reserves API routes for webhooks, uploads and third-party integrations.
+**Key decision:** reads happen in server components. The only API
+route is Better Auth's (`/api/auth/*`), and there are no Server Actions yet.
+`context/coding-standards.md` reserves API routes for webhooks, uploads and
+third-party integrations.
 
 ---
 
@@ -139,12 +140,13 @@ flowchart TD
 | `db/collections.ts` | `getCollections()` |
 | `db/items.ts` | `getPinnedItems()`, `getRecentItems(limit = 10)`, `getItemStats()` |
 
-### Scoping without authentication
+### Scoping to the signed-in user
 
-There is no auth yet, but every query still needs an owner. `getCurrentUser()`
-resolves the seeded demo user by email and is the **single place** to swap for a
-real session once sign-in is built (`context/features/auth-phase-1-spec.md`).
-The Better Auth tables already exist; passwords live on `Account`, not `User`.
+Every query gets its owner from `getCurrentUser()`, which validates the Better Auth
+session and redirects to `/sign-in` without one. This is the check that protects the
+data; `src/proxy.ts` only redirects visitors with no session cookie early. Passwords
+live on `Account`, not `User`. These modules import `server-only`, so the build fails
+if a client component ever imports one.
 
 The layout and page both need the user, collections and item totals, so
 `getCurrentUser()`, `getItemTypes()`, `getCollections()` and `getItemStats()` are
@@ -182,11 +184,10 @@ sequenceDiagram
   P-->>B: HTML + RSC payload
 ```
 
-- `/dashboard` is marked **`export const dynamic = "force-dynamic"`**. Without it,
-  Next prerenders the route at build time and the data is frozen into the build
-  output. Any future page reading per-user data needs the same treatment (or a
-  session read, which makes it dynamic implicitly). Check the build output: `ƒ`
-  means dynamic, `○` means static.
+- `/dashboard` is rendered per request because it reads the session. Check the build
+  output: `ƒ` means dynamic, `○` means static.
+- The dashboard layout awaits only the session, so redirects happen before anything is
+  sent. The sidebar (`<Suspense>`) and page (`loading.tsx`) then stream in.
 - The four dashboard queries run concurrently in a single `Promise.all`.
 - Client components are the exception, not the rule — only the sidebar
   primitives and the collapsible group need `"use client"` (they use hooks and browser APIs).
@@ -286,7 +287,7 @@ Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
 The sidebar's links to `/favorites`, `/recently-used`, `/items/*` and
 `/collections/*` have no pages behind them yet.
 
-Also not built yet: authentication, mutations (create/edit/delete), search, file
+Also not built yet: mutations (create/edit/delete), search, file
 uploads, AI features and billing.
 
 ---

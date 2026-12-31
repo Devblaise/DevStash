@@ -1,5 +1,8 @@
 export const GENERIC_AUTH_ERROR = "Something went wrong. Please try again.";
 
+export const INVALID_RESET_LINK_ERROR =
+  "This reset link has expired or was already used.";
+
 interface AuthError {
   status: number;
   code?: string;
@@ -14,6 +17,7 @@ export function getAuthErrorMessage({ status, code }: AuthError): string {
   if (code === "INVALID_EMAIL_OR_PASSWORD") {
     return "Incorrect email or password.";
   }
+  if (code === "INVALID_TOKEN") return INVALID_RESET_LINK_ERROR;
   return GENERIC_AUTH_ERROR;
 }
 

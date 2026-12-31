@@ -1,6 +1,6 @@
 # Current Feature
 
-**Sign-in email** — Email users through Resend each time someone signs in to their account, instead of asking them to verify their email.
+**Password reset** — Let users choose a new password through an emailed link, and add a setting that turns email and password sign-in off.
 
 ## Status
 
@@ -8,15 +8,17 @@ Completed
 
 ## Goals
 
-- A "New sign-in to DevStash" email is sent after a password or GitHub sign-in, with the time, method, device and IP address.
-- Sign-in never waits for the email, and still works when sending fails.
-- Refreshing a session or a failed sign-in sends nothing.
+- "Forgot password?" on `/sign-in` leads to `/forgot-password`, which emails a link to `/reset-password`.
+- Links work once and for 1 hour. A reset signs out every device.
+- The reply is the same whether or not the email has an account.
+- `EMAIL_PASSWORD_ENABLED=false` leaves GitHub as the only way to sign in.
+- The sign-in email says what to do about a sign-in the user doesn't recognise.
 
 ## Notes
 
-- Needs `RESEND_API_KEY`. `EMAIL_FROM` must be an address on a domain verified in Resend; without it, Resend's test sender only delivers to the Resend account owner.
-- Emails are still unverified, so the message leaves out the user's name and anything else a visitor could write.
-- The in-app "Signed in" toast stays.
+- Better Auth creates and checks the tokens in the existing `Verification` table, so there is no migration.
+- Set `EMAIL_PASSWORD_ENABLED=false` on the live site until `EMAIL_FROM` uses a domain verified in Resend. Without that, reset emails only reach the Resend account owner.
+- Email verification stays off.
 
 ## History
 
@@ -43,3 +45,5 @@ Completed
 - **2026-12-30 — Demo login removed (Completed)**: The seed no longer creates a password for the demo user, and the demo user's `credential` account and sessions were deleted from the development database. The demo user and its sample data remain, but nobody can sign in as it. Existing databases seeded earlier need the same cleanup.
 - **2026-12-30 — Sign-in notification (Completed)**: The dashboard shows a "Signed in" toast with the user's email after a password or GitHub sign-in. Both land on `/dashboard?signedIn=1` (`SIGNED_IN_URL` in `src/lib/auth-client.ts`); `SignInNotification` shows the toast and removes the parameter, so a refresh doesn't repeat it. Added `sonner` through shadcn, without `next-themes` because the app is always dark; the `Toaster` sits first in the dashboard layout so it is listening before page effects run. Build and lint pass; tested in a headless browser at desktop and mobile widths, and GitHub sign-in was confirmed by hand.
 - **2026-12-31 — Sign-in email (Completed)**: Each password or GitHub sign-in sends a "New sign-in to DevStash" email through Resend with the time, method, device and IP address, instead of asking users to verify their email. The Better Auth `after` hook sends it with Next's `after()`, so sign-in never waits, and only for the two sign-in endpoints, because Better Auth also reports a new session when it refreshes one. Failures are logged and never block sign-in (`src/lib/email.ts`, `src/lib/sign-in-email.ts`). The user's name is left out because emails are unverified. Added `resend`. Build and lint pass; tested against a production build with Resend's test inbox and simulated GitHub replies, and delivery was confirmed by hand. Known gaps: `EMAIL_FROM` needs a domain verified in Resend before anyone but the Resend account owner gets the email, and there is no password reset yet.
+- **2026-12-31 — Password reset (Completed)**: "Forgot password?" on `/sign-in` leads to `/forgot-password`, which emails a link to `/reset-password` through Resend. Better Auth makes the tokens in the existing `Verification` table: they work once, expire after 1 hour and are stored only as hashes. A reset signs out every device, and the reply is the same whether or not the email has an account. The sign-in email now says what to do about an unknown sign-in. `EMAIL_PASSWORD_ENABLED=false` turns email and password sign-in off, for the live site until `EMAIL_FROM` uses a verified domain. Build and lint pass; the full flow, used and invalid links, old sessions and the setting were tested against a production build with GitHub's replies simulated, and the reset email and GitHub sign-in were confirmed by hand.
+- **2026-12-31 — Next.js best practices (Completed)**: The dashboard layout awaits only the session, then streams the sidebar (`<Suspense>`) and page (`loading.tsx`) behind skeletons. Database, auth and email modules import `server-only`. Added `not-found.tsx`, `global-error.tsx`, a title per page, security headers in `next.config.ts` and labels for icon buttons and search. Removed `force-dynamic`, since reading the session already makes the dashboard dynamic. Corrected the outdated `README.md` and `architecture.md`. Build and lint pass; tested in a headless browser, except `global-error.tsx`, which was not triggered. Known gap: `/` is still a placeholder.

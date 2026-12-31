@@ -1,16 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
+import { FormError } from "@/components/auth/form-error";
 import { GitHubSignInButton } from "@/components/auth/github-sign-in-button";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getOAuthErrorMessage } from "@/lib/auth-errors";
 import { getSession } from "@/lib/db/user";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 interface SignInPageProps {
   searchParams: Promise<{
     error?: string | string[];
     registered?: string | string[];
+    reset?: string | string[];
   }>;
 }
 
@@ -19,7 +25,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   // a redirect loop.
   if (await getSession()) redirect("/dashboard");
 
-  const { error, registered } = await searchParams;
+  const { error, registered, reset } = await searchParams;
+  const initialError = error ? getOAuthErrorMessage(String(error)) : null;
 
   return (
     <AuthCard title="Sign in" description="Welcome back to DevStash.">
@@ -29,22 +36,33 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           existing password.
         </p>
       ) : null}
-      <SignInForm
-        initialError={error ? getOAuthErrorMessage(String(error)) : null}
-      />
-      <div className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-        or
-      </div>
+      {reset ? (
+        <p role="status" className="text-center text-sm text-emerald-500">
+          Your password was changed. Sign in with your new one.
+        </p>
+      ) : null}
+      {isEmailPasswordEnabled ? (
+        <>
+          <SignInForm initialError={initialError} />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+            or
+          </div>
+        </>
+      ) : (
+        <FormError message={initialError} />
+      )}
       <GitHubSignInButton />
-      <p className="text-center text-sm text-muted-foreground">
-        New to DevStash?{" "}
-        <Link
-          href="/register"
-          className="text-foreground underline underline-offset-4"
-        >
-          Create an account
-        </Link>
-      </p>
+      {isEmailPasswordEnabled ? (
+        <p className="text-center text-sm text-muted-foreground">
+          New to DevStash?{" "}
+          <Link
+            href="/register"
+            className="text-foreground underline underline-offset-4"
+          >
+            Create an account
+          </Link>
+        </p>
+      ) : null}
     </AuthCard>
   );
 }

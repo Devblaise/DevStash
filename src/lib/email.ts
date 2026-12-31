@@ -1,3 +1,5 @@
+import "server-only";
+
 import { Resend } from "resend";
 
 // Resend's shared test sender. It only delivers to the Resend account owner, so
