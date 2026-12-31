@@ -1,9 +1,9 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, User } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,9 +14,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
+import { UserAvatar } from "@/components/user-avatar";
 import { authClient } from "@/lib/auth-client";
 import { GENERIC_AUTH_ERROR } from "@/lib/auth-errors";
-import { getInitials } from "@/lib/format";
 
 interface UserMenuProps {
   name: string;
@@ -48,10 +48,7 @@ export function UserMenu({ name, email, image, variant }: UserMenuProps) {
   }
 
   const avatar = (
-    <Avatar className="size-8">
-      {image ? <AvatarImage src={image} alt="" /> : null}
-      <AvatarFallback>{getInitials(name)}</AvatarFallback>
-    </Avatar>
+    <UserAvatar name={name} email={email} image={image} className="size-8" />
   );
 
   return (
@@ -85,6 +82,10 @@ export function UserMenu({ name, email, image, variant }: UserMenuProps) {
             <span className="truncate font-normal">{email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem render={<Link href="/profile" />}>
+            <User />
+            Profile
+          </DropdownMenuItem>
           <DropdownMenuItem
             closeOnClick={false}
             disabled={isPending}

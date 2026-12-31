@@ -11,7 +11,8 @@ import {
 import { Toaster } from "@/components/ui/sonner";
 import { getCurrentUser } from "@/lib/db/user";
 
-export default async function DashboardLayout({
+// Shared by every signed-in page.
+export default async function AppLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;

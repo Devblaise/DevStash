@@ -35,6 +35,25 @@ export const resetPasswordSchema = z
   .object(newPassword)
   .refine(passwordsMatch, mismatch);
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password."),
+    ...newPassword,
+  })
+  .refine(passwordsMatch, mismatch);
+
+/** Asks for the account's own email, so it can't be deleted by accident. */
+export function deleteAccountSchema(accountEmail: string) {
+  return z.object({
+    confirmEmail: z
+      .string()
+      .trim()
+      .refine((value) => value.toLowerCase() === accountEmail.toLowerCase(), {
+        error: "This doesn't match your email address.",
+      }),
+  });
+}
+
 export const registerSchema = z
   .object({
     name: z.string().trim().min(1, "Enter your name."),

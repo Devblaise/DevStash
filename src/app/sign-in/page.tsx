@@ -17,6 +17,7 @@ interface SignInPageProps {
     error?: string | string[];
     registered?: string | string[];
     reset?: string | string[];
+    deleted?: string | string[];
   }>;
 }
 
@@ -25,7 +26,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   // a redirect loop.
   if (await getSession()) redirect("/dashboard");
 
-  const { error, registered, reset } = await searchParams;
+  const { error, registered, reset, deleted } = await searchParams;
   const initialError = error ? getOAuthErrorMessage(String(error)) : null;
 
   return (
@@ -39,6 +40,11 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       {reset ? (
         <p role="status" className="text-center text-sm text-emerald-500">
           Your password was changed. Sign in with your new one.
+        </p>
+      ) : null}
+      {deleted ? (
+        <p role="status" className="text-center text-sm text-emerald-500">
+          Your account was deleted.
         </p>
       ) : null}
       {isEmailPasswordEnabled ? (

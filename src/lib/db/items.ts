@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { type ItemTypeSummary } from "@/lib/db/item-types";
+import { getItemTypes, type ItemTypeSummary } from "@/lib/db/item-types";
 import { getCurrentUserId } from "@/lib/db/user";
 import { prisma } from "@/lib/prisma";
 
@@ -98,3 +98,22 @@ export const getItemStats = cache(async (): Promise<ItemStats> => {
   ]);
   return { total, favorites };
 });
+
+export interface ItemTypeCount extends ItemTypeSummary {
+  count: number;
+}
+
+/** Every item type available to the current user, with how many items use it. */
+export async function getItemTypeCounts(): Promise<ItemTypeCount[]> {
+  const userId = await getCurrentUserId();
+  const [types, rows] = await Promise.all([
+    getItemTypes(),
+    prisma.item.groupBy({
+      by: ["typeId"],
+      where: { userId },
+      _count: { _all: true },
+    }),
+  ]);
+  const countById = new Map(rows.map((row) => [row.typeId, row._count._all]));
+  return types.map((type) => ({ ...type, count: countById.get(type.id) ?? 0 }));
+}

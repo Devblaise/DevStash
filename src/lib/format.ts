@@ -9,6 +9,14 @@ export function getInitials(name: string): string {
     .toUpperCase();
 }
 
+// e.g. "30 December 2026". UTC, so server and browser always agree.
+export function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 // Format a byte count for display, e.g. "278 KB".
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
