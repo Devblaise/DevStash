@@ -9,10 +9,8 @@ import {
 import {
   bracketMatching,
   indentOnInput,
-  LanguageDescription,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { languages } from "@codemirror/language-data";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   EditorView,
@@ -26,8 +24,8 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import {
   editingSizeTheme,
   editorTheme,
-  highlightStyle,
 } from "@/components/code/code-mirror-theme";
+import { codeHighlighter, findLanguage } from "@/lib/code-highlight";
 
 interface CodeMirrorProps {
   value: string;
@@ -49,7 +47,7 @@ const attributesConfig = new Compartment();
 const baseExtensions: Extension = [
   lineNumbers(),
   EditorView.lineWrapping,
-  syntaxHighlighting(highlightStyle),
+  syntaxHighlighting(codeHighlighter),
   editorTheme,
   languageConfig.of([]),
   attributesConfig.of([]),
@@ -77,13 +75,6 @@ const editingExtensions: Extension = [
     },
   }),
 ];
-
-function findLanguage(name: string) {
-  return (
-    LanguageDescription.matchLanguageName(languages, name, false) ??
-    LanguageDescription.matchFilename(languages, `file.${name}`)
-  );
-}
 
 /** A CodeMirror editor. Use `LazyCodeMirror`, not this directly. */
 export function CodeMirror({
@@ -139,7 +130,7 @@ export function CodeMirror({
       });
     }
 
-    const description = language ? findLanguage(language) : null;
+    const description = findLanguage(language);
     if (description) {
       // Without its highlighting, the code is still readable.
       description.load().then(setLanguage, () => setLanguage([]));

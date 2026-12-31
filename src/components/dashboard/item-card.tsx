@@ -1,9 +1,11 @@
 import { Folder, Paperclip, Pin, Star } from "lucide-react";
 
+import { CodePreview } from "@/components/code/code-preview";
 import { TypeIcon } from "@/components/dashboard/type-icon";
 import { OpenItemButton } from "@/components/items/open-item-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { getCodeLanguage, isCodeType } from "@/lib/code-language";
 import { type ItemWithMeta } from "@/lib/db/items";
 import { formatFileSize, formatRelativeTime } from "@/lib/format";
 
@@ -13,7 +15,6 @@ interface ItemCardProps {
 
 export function ItemCard({ item }: ItemCardProps) {
   const { type, collectionName } = item;
-  const isCode = Boolean(item.language);
 
   return (
     <Card
@@ -57,12 +58,13 @@ export function ItemCard({ item }: ItemCardProps) {
           </span>
         ) : item.url ? (
           <span className="truncate text-sm text-emerald-500">{item.url}</span>
+        ) : item.content && isCodeType(type.id) ? (
+          <CodePreview
+            code={item.content}
+            language={getCodeLanguage(type.id, item.language)}
+          />
         ) : item.content ? (
-          <pre
-            className={`max-h-28 overflow-hidden whitespace-pre-wrap rounded-md bg-muted p-3 text-xs text-muted-foreground ${
-              isCode ? "font-mono" : "font-sans"
-            }`}
-          >
+          <pre className="max-h-28 overflow-hidden whitespace-pre-wrap rounded-md bg-muted p-3 font-sans text-xs text-muted-foreground">
             {item.content}
           </pre>
         ) : null}
