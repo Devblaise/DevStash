@@ -1,6 +1,7 @@
 import { Folder, Paperclip, Pin, Star } from "lucide-react";
 
 import { TypeIcon } from "@/components/dashboard/type-icon";
+import { OpenItemButton } from "@/components/items/open-item-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { type ItemWithMeta } from "@/lib/db/items";
@@ -16,7 +17,7 @@ export function ItemCard({ item }: ItemCardProps) {
 
   return (
     <Card
-      className="gap-3 border-l-2"
+      className="relative gap-3 border-l-2 transition-colors hover:bg-muted/40"
       style={type.color ? { borderLeftColor: type.color } : undefined}
     >
       <CardHeader className="flex items-start justify-between gap-2">
@@ -39,7 +40,9 @@ export function ItemCard({ item }: ItemCardProps) {
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-2">
-        <h3 className="font-medium leading-snug">{item.title}</h3>
+        <h3 className="font-medium leading-snug">
+          <OpenItemButton item={item} />
+        </h3>
         <p className="line-clamp-2 text-sm text-muted-foreground">
           {item.description}
         </p>

@@ -1,13 +1,19 @@
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 import { UserMenu } from "@/components/auth/user-menu";
-import { Button } from "@/components/ui/button";
+import { NewItemDialog } from "@/components/items/new-item-dialog";
 import { Input } from "@/components/ui/input";
+import { getCollections } from "@/lib/db/collections";
+import { getItemTypes } from "@/lib/db/item-types";
 import { getCurrentUser } from "@/lib/db/user";
 
-// Display-only header actions for Phase 1. Search and "New" are not wired up yet.
+// Search is display-only for now.
 export async function TopBar() {
-  const user = await getCurrentUser();
+  const [user, itemTypes, collections] = await Promise.all([
+    getCurrentUser(),
+    getItemTypes(),
+    getCollections(),
+  ]);
 
   return (
     <div className="flex flex-1 items-center gap-3">
@@ -22,10 +28,11 @@ export async function TopBar() {
         />
       </div>
       <div className="ml-auto flex items-center gap-3">
-        <Button className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
-          <Plus className="size-4" />
-          New
-        </Button>
+        <NewItemDialog
+          label="New"
+          itemTypes={itemTypes}
+          collections={collections.map(({ id, name }) => ({ id, name }))}
+        />
         <UserMenu
           name={user.name}
           email={user.email}
