@@ -1,6 +1,6 @@
 # Current Feature
 
-**Collections CRUD** — Create, view, edit and delete collections. Spec: `context/features/collections-crud-spec.md`.
+**Sidebar hydration error** — Signed-in pages log a React hydration error on phone-sized screens.
 
 ## Status
 
@@ -8,15 +8,12 @@ Completed
 
 ## Goals
 
-- "New Collection" in the top bar, "+" in the sidebar and a button on an empty dashboard open a dialog that creates a collection.
-- `/collections/[id]` lists the collection's items, 24 per page, with Edit, Favorite and Delete.
-- Deleting a collection keeps its items.
-- "New Item" on a collection's page starts with that collection chosen.
+- No hydration error on any signed-in page, on phones or desktop.
+- The sidebar works as before on both, and when the window is resized between them.
 
 ## Notes
 
-- The free plan's 3-collection limit is left out until users can upgrade.
-- The top bar's "New" button became "New Collection", because it did the same as "New Item".
+- The sidebar streams in after the page. By then its provider had already switched to the phone version, which didn't match the server's desktop HTML.
 
 ## History
 
@@ -48,3 +45,4 @@ Completed
 - **2026-12-31 — Profile page (Completed)**: `/profile` shows the avatar, name, email, join date, item and collection totals and a count per item type, linked from the user menu. "Change password" appears for anyone with a password (`hasPassword()`), signs out other devices, and is hidden when `EMAIL_PASSWORD_ENABLED=false`. "Delete account" needs the user's email typed in and a sign-in from the last 10 minutes (`session.freshAge`); the database's cascading deletes remove everything they own. Dashboard and profile share one layout in the new `src/app/(app)` route group, with unchanged URLs. Added the shadcn `dialog` and `alert-dialog` components and a shared `UserAvatar`. Build and lint pass; tested in a headless browser against a production build, with GitHub sign-in simulated. Not tested: deleting a GitHub-only account, and a real GitHub picture on this page.
 - **2026-12-31 — Items CRUD (Completed)**: "New Item" and "New" open a dialog that creates Snippets, Prompts, Notes, Commands and Links. Clicking a card opens a drawer to view, edit, copy, favorite, pin and delete the item, and `/items/[type]` lists every item of a type, 24 per page. The Server Actions in `src/actions/items.ts` check that the item, type and collection are the user's, and validate with the same Zod schemas as the forms. The open item lives in the layout (`ItemDrawerProvider`), because its card can disappear, e.g. after unpinning. Upgraded Next.js to 16.3.8, because 16.2 often kept showing old data after `refresh()` on pages with a `loading.tsx`. The mobile sidebar now closes after choosing a link. Added the shadcn `textarea` and `native-select` components. Build and lint pass; tested in a headless browser against a production build, including one user trying to change another's items. Not tested: GitHub sign-in after the upgrade. Known gaps: File and Image items can't be created until uploads exist, collections can only be chosen, not created, and phone-sized screens log a React hydration error that was there before.
 - **2026-12-31 — Collections CRUD (Completed)**: "New Collection" in the top bar, "+" in the sidebar and a button on an empty dashboard open a dialog that creates a collection. `/collections/[id]` lists its items, 24 per page, with Edit, Favorite and Delete; deleting keeps the items. "New Item" on that page starts with the collection chosen. The top bar's "New" button was replaced because it did the same as "New Item". Moved the action wrapper (`src/lib/run-action.ts`), the page links and the multi-line field out of the items code so both features share them. Build and lint pass; tested in a headless browser against a production build, including one user trying to change another's collections. In the development database, the demo user's data was moved to a real account and the demo user deleted; running the seed creates it again. Known gaps: on phones "New Item" is only in the sidebar, and phone-sized screens still log the older React hydration error.
+- **2026-12-31 — Sidebar hydration error (Completed)**: Signed-in pages no longer log a React hydration error on phone-sized screens. The sidebar streams in after the page, when its provider had already switched to the phone version, which didn't match the server's desktop HTML. `useIsMobile()` now uses `useSyncExternalStore`, and `useSidebar()` calls it in each component instead of sharing the answer through the context. Reinstalling shadcn's `sidebar` would overwrite that second part. Build and lint pass; 72 page loads at phone and desktop widths gave no errors, and the item and collection tests still pass.
