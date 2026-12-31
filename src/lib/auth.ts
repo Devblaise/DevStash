@@ -84,7 +84,13 @@ export const auth = betterAuth({
   // Where failed GitHub sign-ins go when their own error address is unknown,
   // e.g. after the attempt has expired.
   onAPIError: { errorURL: "/sign-in" },
+  // Deleting an account needs a sign-in from the last 10 minutes, so an unlocked
+  // computer is not enough.
+  session: { freshAge: 60 * 10 },
   user: {
+    // Items, collections, tags and sessions go too, through the database's
+    // cascading deletes.
+    deleteUser: { enabled: true },
     additionalFields: {
       // input: false stops anyone setting it at sign-up.
       isPro: { type: "boolean", defaultValue: false, input: false },

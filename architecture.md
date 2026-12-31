@@ -52,9 +52,10 @@ devstash/
 │   ├── app/
 │   │   ├── layout.tsx         # root layout, dark mode, fonts, metadata
 │   │   ├── page.tsx           # placeholder landing page
-│   │   └── dashboard/
+│   │   └── (app)/             # signed-in pages; not part of the URL
 │   │       ├── layout.tsx     # sidebar + header shell
-│   │       └── page.tsx       # the dashboard (async server component)
+│   │       ├── dashboard/     # the dashboard (async server component)
+│   │       └── profile/       # account details, password, deletion
 │   ├── components/
 │   │   ├── dashboard/         # feature components
 │   │   └── ui/                # shadcn/ui primitives
@@ -254,7 +255,7 @@ never goes stale.
 
 ```mermaid
 flowchart TD
-  Root["app/layout.tsx<br/>dark, fonts, metadata"] --> DL["dashboard/layout.tsx"]
+  Root["app/layout.tsx<br/>dark, fonts, metadata"] --> DL["(app)/layout.tsx"]
   DL --> SB["AppSidebar (async server)"]
   DL --> TB["TopBar"]
   DL --> Page["dashboard/page.tsx"]

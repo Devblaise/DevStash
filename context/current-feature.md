@@ -1,6 +1,6 @@
 # Current Feature
 
-**Password reset** — Let users choose a new password through an emailed link, and add a setting that turns email and password sign-in off.
+**Profile page** — Show account details and usage, and let users change their password or delete their account. Spec: `context/features/profile-spec.md`.
 
 ## Status
 
@@ -8,17 +8,15 @@ Completed
 
 ## Goals
 
-- "Forgot password?" on `/sign-in` leads to `/forgot-password`, which emails a link to `/reset-password`.
-- Links work once and for 1 hour. A reset signs out every device.
-- The reply is the same whether or not the email has an account.
-- `EMAIL_PASSWORD_ENABLED=false` leaves GitHub as the only way to sign in.
-- The sign-in email says what to do about a sign-in the user doesn't recognise.
+- `/profile` shows the avatar, name, email, join date, item and collection totals, and a count for each item type.
+- Anyone with a password can change it, which signs out their other devices.
+- Deleting an account needs the user's email typed in and a sign-in from the last 10 minutes.
+- The user menu links to the profile.
 
 ## Notes
 
-- Better Auth creates and checks the tokens in the existing `Verification` table, so there is no migration.
-- Set `EMAIL_PASSWORD_ENABLED=false` on the live site until `EMAIL_FROM` uses a domain verified in Resend. Without that, reset emails only reach the Resend account owner.
-- Email verification stays off.
+- "Change password" depends on having a password, not on how someone signed up, because GitHub users can add one through a reset link. It is hidden when `EMAIL_PASSWORD_ENABLED=false`.
+- Dashboard and profile share one layout in the `src/app/(app)` route group. URLs are unchanged.
 
 ## History
 
@@ -47,3 +45,4 @@ Completed
 - **2026-12-31 — Sign-in email (Completed)**: Each password or GitHub sign-in sends a "New sign-in to DevStash" email through Resend with the time, method, device and IP address, instead of asking users to verify their email. The Better Auth `after` hook sends it with Next's `after()`, so sign-in never waits, and only for the two sign-in endpoints, because Better Auth also reports a new session when it refreshes one. Failures are logged and never block sign-in (`src/lib/email.ts`, `src/lib/sign-in-email.ts`). The user's name is left out because emails are unverified. Added `resend`. Build and lint pass; tested against a production build with Resend's test inbox and simulated GitHub replies, and delivery was confirmed by hand. Known gaps: `EMAIL_FROM` needs a domain verified in Resend before anyone but the Resend account owner gets the email, and there is no password reset yet.
 - **2026-12-31 — Password reset (Completed)**: "Forgot password?" on `/sign-in` leads to `/forgot-password`, which emails a link to `/reset-password` through Resend. Better Auth makes the tokens in the existing `Verification` table: they work once, expire after 1 hour and are stored only as hashes. A reset signs out every device, and the reply is the same whether or not the email has an account. The sign-in email now says what to do about an unknown sign-in. `EMAIL_PASSWORD_ENABLED=false` turns email and password sign-in off, for the live site until `EMAIL_FROM` uses a verified domain. Build and lint pass; the full flow, used and invalid links, old sessions and the setting were tested against a production build with GitHub's replies simulated, and the reset email and GitHub sign-in were confirmed by hand.
 - **2026-12-31 — Next.js best practices (Completed)**: The dashboard layout awaits only the session, then streams the sidebar (`<Suspense>`) and page (`loading.tsx`) behind skeletons. Database, auth and email modules import `server-only`. Added `not-found.tsx`, `global-error.tsx`, a title per page, security headers in `next.config.ts` and labels for icon buttons and search. Removed `force-dynamic`, since reading the session already makes the dashboard dynamic. Corrected the outdated `README.md` and `architecture.md`. Build and lint pass; tested in a headless browser, except `global-error.tsx`, which was not triggered. Known gap: `/` is still a placeholder.
+- **2026-12-31 — Profile page (Completed)**: `/profile` shows the avatar, name, email, join date, item and collection totals and a count per item type, linked from the user menu. "Change password" appears for anyone with a password (`hasPassword()`), signs out other devices, and is hidden when `EMAIL_PASSWORD_ENABLED=false`. "Delete account" needs the user's email typed in and a sign-in from the last 10 minutes (`session.freshAge`); the database's cascading deletes remove everything they own. Dashboard and profile share one layout in the new `src/app/(app)` route group, with unchanged URLs. Added the shadcn `dialog` and `alert-dialog` components and a shared `UserAvatar`. Build and lint pass; tested in a headless browser against a production build, with GitHub sign-in simulated. Not tested: deleting a GitHub-only account, and a real GitHub picture on this page.
