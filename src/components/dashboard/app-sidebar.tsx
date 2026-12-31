@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { UserMenu } from "@/components/auth/user-menu";
-import { CollectionDialog } from "@/components/collections/collection-dialog";
+import { NewCollectionDialog } from "@/components/collections/new-collection-dialog";
 import { Brand } from "@/components/dashboard/brand";
 import { TypeIcon } from "@/components/dashboard/type-icon";
 import { NewItemDialog } from "@/components/items/new-item-dialog";
@@ -39,6 +39,7 @@ import { getCollections } from "@/lib/db/collections";
 import { getItemStats, getItemTypeCounts } from "@/lib/db/items";
 import { getCurrentUser } from "@/lib/db/user";
 import { getTypeSlug } from "@/lib/item-type-slug";
+import { isPlanLimitReached } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
 interface CollapsibleSectionProps {
@@ -108,6 +109,11 @@ export async function AppSidebar() {
             <NewItemDialog
               itemTypes={itemTypes}
               collections={collections.map(({ id, name }) => ({ id, name }))}
+              isLimitReached={isPlanLimitReached(
+                user.isPro,
+                "items",
+                itemStats.total,
+              )}
             />
           </SidebarGroupContent>
         </SidebarGroup>
@@ -146,11 +152,11 @@ export async function AppSidebar() {
           title="Collections"
           count={collections.length}
           action={
-            <CollectionDialog
+            <NewCollectionDialog
               trigger={<SidebarGroupAction aria-label="New collection" />}
             >
               <Plus />
-            </CollectionDialog>
+            </NewCollectionDialog>
           }
         >
           {collections.map((collection) => (

@@ -1,6 +1,6 @@
 # Current Feature
 
-**Tailwind update** — Update Tailwind to clear the `postcss` entries in `npm audit`.
+**Free plan limits** — Free users can have up to 50 items and 3 collections.
 
 ## Status
 
@@ -8,13 +8,14 @@ Completed
 
 ## Goals
 
-- `npm audit` no longer reports `postcss` or `@tailwindcss/postcss`.
-- The app looks the same as before.
+- At the limit, creating another item or collection is blocked with a clear message.
+- Everything the user already has can still be opened, edited and deleted, even above the limit.
+- Pro users have no limits.
 
 ## Notes
 
-- npm 12 blocks one of Tailwind's downloads, so the install used `--allow-remote=all` for that one command. Later Tailwind updates may need it too.
-- 4 entries remain, all from Prisma's command line (`effect` and `mysql2`). `npm audit` offers Prisma 8 as the fix.
+- The limits are in `src/lib/plan.ts`. `createWithinPlan()` enforces them on the server; anything new that creates items or collections must use it.
+- There is no way to upgrade yet, so the message only suggests deleting something. Pro is the `isPro` column on `User`.
 
 ## History
 
@@ -55,3 +56,4 @@ Completed
 - **2026-12-31 — Favorites and Recently Used (Completed)**: `/favorites` shows favorite collections and items, and `/recently-used` shows the items the user opened, last opened first, both 24 items per page. The `item_last_opened` migration adds `Item.lastOpenedAt`, saved by `recordItemOpened()` when the drawer opens; `updatedAt` stays the same, so opening an item doesn't move it in Recent Items. `getItemPage()` now takes any Prisma filter and can sort by either date. Build and lint pass; both pages, the order, paging, removing a favorite, a second user and signed-out visitors were tested in a headless browser against a production build. The live database needs `prisma migrate deploy` before this code is deployed.
 - **2026-12-31 — Vulnerable packages (Completed)**: `npm audit` went from 38 entries, 2 of them critical, to 6 with none critical. Upgraded Prisma from 7.8.0 to 7.10.1 and `shadcn` from 4.11.0 to 4.24.1, and updated the packages they and the linter depend on. The 6 left come from `effect` and `mysql2`, used by the Prisma command line, and `postcss`, used by Tailwind during the build. Fixing the first two needs Prisma 8 according to `npm audit`; for `postcss`, npm 12 refuses to download the newer Tailwind under its default `allow-remote` setting. Build and lint pass; the main pages, creating, opening and deleting a snippet, and a second user's isolation were tested in a headless browser against a production build.
 - **2026-12-31 — Tailwind update (Completed)**: Updated `tailwindcss` and `@tailwindcss/postcss` from 4.3.1 to 4.3.5, which clears the `postcss` entries and takes `npm audit` from 6 to 4. The install needed `--allow-remote=all` for that one command, because npm 12 blocks one of Tailwind's downloads by default. The new version writes many CSS selectors differently, so the old and new stylesheets were compared in a headless browser on 15 views at desktop and phone widths: every element's computed style was the same. Hover and focus styles were not compared. Build and lint pass. The 4 entries left come from Prisma's command line.
+- **2026-12-31 — Free plan limits (Completed)**: Free users can create up to 50 items and 3 collections (`src/lib/plan.ts`); Pro users have no limits. `createWithinPlan()` in `src/lib/db/plan.ts` locks the user's row, counts and creates in one transaction, so saves sent at the same time can't pass the limit. At the limit, the "New item" and "New collection" dialogs show a message instead of the form, and a form that was already open keeps its text. Existing items and collections can still be edited and deleted, even above the limit. The top bar's button is behind `Suspense`, so the page doesn't wait for the collections. Build and lint pass; tested in a headless browser against a production build with five simultaneous saves, a Pro user, a user over the limit and phone width. Known gap: there is no way to upgrade yet.

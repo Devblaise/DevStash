@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { createItem } from "@/actions/items";
 import { DiscardChangesDialog } from "@/components/items/discard-changes-dialog";
 import { ItemForm, type CollectionOption } from "@/components/items/item-form";
+import { PlanLimitNotice } from "@/components/plan-limit-notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,14 +29,19 @@ import { isCreatableType } from "@/lib/validation/items";
 interface NewItemDialogProps {
   itemTypes: ItemTypeSummary[];
   collections: CollectionOption[];
+  // The plan has no room for another item.
+  isLimitReached: boolean;
 }
 
 export function NewItemDialog({
   itemTypes,
   collections,
+  isLimitReached,
 }: NewItemDialogProps) {
   const types = itemTypes.filter((type) => isCreatableType(type.id));
   const [isOpen, setIsOpen] = useState(false);
+  // Set on opening, so creating the last one doesn't replace the form.
+  const [showsLimit, setShowsLimit] = useState(false);
   const [typeId, setTypeId] = useState(types[0]?.id ?? "");
   // On a collection's page, new items start in that collection.
   const pathname = usePathname();
@@ -43,6 +49,11 @@ export function NewItemDialog({
     ({ id }) => pathname === `/collections/${id}`,
   );
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
+
+  function open() {
+    setShowsLimit(isLimitReached);
+    setIsOpen(true);
+  }
 
   function close() {
     setIsOpen(false);
@@ -54,7 +65,7 @@ export function NewItemDialog({
     <>
       <Dialog
         open={isOpen}
-        onOpenChange={(open) => (open ? setIsOpen(true) : guard(close))}
+        onOpenChange={(shouldOpen) => (shouldOpen ? open() : guard(close))}
       >
         <DialogTrigger
           render={
@@ -68,38 +79,42 @@ export function NewItemDialog({
           <DialogHeader>
             <DialogTitle>New item</DialogTitle>
           </DialogHeader>
-          <ItemForm
-            typeId={typeId}
-            collections={collections}
-            defaultCollectionId={openCollection?.id}
-            submitLabel="Create item"
-            onChange={markDirty}
-            onSubmit={async (values) => {
-              const result = await createItem(typeId, values);
-              if (!result.success) return result.error;
-              toast.success(`${result.data.type.name} created`, {
-                description: result.data.title,
-              });
-              close();
-              return null;
-            }}
-          >
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="typeId">Type</Label>
-              <NativeSelect
-                id="typeId"
-                value={typeId}
-                onChange={(event) => setTypeId(event.target.value)}
-                className="w-full"
-              >
-                {types.map((type) => (
-                  <NativeSelectOption key={type.id} value={type.id}>
-                    {type.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-          </ItemForm>
+          {showsLimit ? (
+            <PlanLimitNotice resource="items" />
+          ) : (
+            <ItemForm
+              typeId={typeId}
+              collections={collections}
+              defaultCollectionId={openCollection?.id}
+              submitLabel="Create item"
+              onChange={markDirty}
+              onSubmit={async (values) => {
+                const result = await createItem(typeId, values);
+                if (!result.success) return result.error;
+                toast.success(`${result.data.type.name} created`, {
+                  description: result.data.title,
+                });
+                close();
+                return null;
+              }}
+            >
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="typeId">Type</Label>
+                <NativeSelect
+                  id="typeId"
+                  value={typeId}
+                  onChange={(event) => setTypeId(event.target.value)}
+                  className="w-full"
+                >
+                  {types.map((type) => (
+                    <NativeSelectOption key={type.id} value={type.id}>
+                      {type.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+            </ItemForm>
+          )}
         </DialogContent>
       </Dialog>
       <DiscardChangesDialog {...dialogProps} />
