@@ -1,6 +1,6 @@
 # Current Feature
 
-**Code editor** — Snippets and commands get a real code editor instead of a plain text box.
+**Card syntax colours** — The code previews on item cards use the same colours as the editor.
 
 ## Status
 
@@ -8,15 +8,13 @@ Completed
 
 ## Goals
 
-- Creating or editing a snippet or command uses an editor with line numbers, indentation and syntax highlighting.
-- The item drawer shows their code with the same highlighting, read-only.
-- Highlighting follows the Language field; commands without a language are treated as shell commands.
-- Prompts and notes keep the plain text box.
+- Snippet and command cards show highlighted code on every page that lists items.
+- The browser downloads nothing extra for it.
 
 ## Notes
 
-- Uses CodeMirror 6 rather than Monaco: it is much smaller and works on phones. It loads only when code is shown, and each language only when needed. Until then, or if loading fails, a plain text box is used.
-- Tab indents, so Escape then Tab leaves the editor. Escape inside the editor doesn't close the dialog around it.
+- The code is highlighted on the server. The editor and the cards share one highlighter, `src/lib/code-highlight.ts`.
+- Only the first 10 lines are highlighted, which is more than a card can show.
 
 ## History
 
@@ -53,3 +51,4 @@ Completed
 - **2026-12-31 — Sidebar counts (Completed)**: The sidebar shows how many items each type has, and the totals beside the "Types" and "Collections" headings. Both sections fold through a shared `CollapsibleSection`. The numbers next to each collection are its items, which looked like a mismatch with the dashboard's collection total. `getItemTypeCounts()` is now cached per request, so the sidebar and profile page share one query. Build and lint pass; tested in a headless browser at desktop and mobile widths, including that counts update after creating an item or collection.
 - **2026-12-31 — Search (Completed)**: The top bar's search box opens `/search?q=...`, which lists the user's matching items, 24 per page. Every word must be found in the title, description, content, URL, file name, language, tags or type (`getSearchFilter()` in `src/lib/db/items.ts`), using Prisma's `contains` with `%`, `_` and `\` escaped. `⌘K` on Macs and `Ctrl+K` elsewhere move the cursor to the box, except while a dialog or the drawer is open. Long text without spaces no longer overflows `EmptyState`. Corrected outdated parts of `README.md` and `architecture.md`. Build and lint pass; the spec's test list was run in a headless browser against a production build. Known gap: going Back between two searches probably leaves an open drawer open, because it only closes when the path changes; not tested.
 - **2026-12-31 — Code editor (Completed)**: Snippets and commands are written in a CodeMirror 6 editor with line numbers, indentation and syntax highlighting, and the item drawer shows them the same way, read-only. Highlighting follows the Language field; commands without one count as `bash` (`src/lib/code-language.ts`). The editor and each language load only when needed, and a plain text box is used until then or if loading fails. Colours are CSS variables in `globals.css`. Tab indents, and Escape then Tab leaves the editor without closing the dialog. Build and lint pass; creating, editing, switching type, validation, keyboard use, mobile and a blocked download were tested in a headless browser against a production build. Known gap: the item cards still show code without highlighting.
+- **2026-12-31 — Card syntax colours (Completed)**: Snippet and command cards show their code in the editor's colours. `CodePreview` highlights the first 10 lines on the server, so the cards need no extra download. The editor and the cards share one highlighter and language lookup (`src/lib/code-highlight.ts`). Code without a known language is shown plain. Build and lint pass; the dashboard, a type page, search results and the drawer were tested in a headless browser against a production build.
