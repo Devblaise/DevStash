@@ -1,6 +1,6 @@
 # Current Feature
 
-**Vulnerable packages** — Update the packages that `npm audit` reports.
+**Tailwind update** — Update Tailwind to clear the `postcss` entries in `npm audit`.
 
 ## Status
 
@@ -8,13 +8,13 @@ Completed
 
 ## Goals
 
-- Fix every reported package that has a fix within its current major version.
-- The app behaves the same as before.
+- `npm audit` no longer reports `postcss` or `@tailwindcss/postcss`.
+- The app looks the same as before.
 
 ## Notes
 
-- 6 of 38 entries remain, from 3 packages: `effect` and `mysql2` (used by the Prisma command line) and `postcss` (used by Tailwind during the build). None was found in the built server code.
-- npm 12's default `allow-remote=none` stops the Tailwind update that fixes `postcss`.
+- npm 12 blocks one of Tailwind's downloads, so the install used `--allow-remote=all` for that one command. Later Tailwind updates may need it too.
+- 4 entries remain, all from Prisma's command line (`effect` and `mysql2`). `npm audit` offers Prisma 8 as the fix.
 
 ## History
 
@@ -54,3 +54,4 @@ Completed
 - **2026-12-31 — Card syntax colours (Completed)**: Snippet and command cards show their code in the editor's colours. `CodePreview` highlights the first 10 lines on the server, so the cards need no extra download. The editor and the cards share one highlighter and language lookup (`src/lib/code-highlight.ts`). Code without a known language is shown plain. Build and lint pass; the dashboard, a type page, search results and the drawer were tested in a headless browser against a production build.
 - **2026-12-31 — Favorites and Recently Used (Completed)**: `/favorites` shows favorite collections and items, and `/recently-used` shows the items the user opened, last opened first, both 24 items per page. The `item_last_opened` migration adds `Item.lastOpenedAt`, saved by `recordItemOpened()` when the drawer opens; `updatedAt` stays the same, so opening an item doesn't move it in Recent Items. `getItemPage()` now takes any Prisma filter and can sort by either date. Build and lint pass; both pages, the order, paging, removing a favorite, a second user and signed-out visitors were tested in a headless browser against a production build. The live database needs `prisma migrate deploy` before this code is deployed.
 - **2026-12-31 — Vulnerable packages (Completed)**: `npm audit` went from 38 entries, 2 of them critical, to 6 with none critical. Upgraded Prisma from 7.8.0 to 7.10.1 and `shadcn` from 4.11.0 to 4.24.1, and updated the packages they and the linter depend on. The 6 left come from `effect` and `mysql2`, used by the Prisma command line, and `postcss`, used by Tailwind during the build. Fixing the first two needs Prisma 8 according to `npm audit`; for `postcss`, npm 12 refuses to download the newer Tailwind under its default `allow-remote` setting. Build and lint pass; the main pages, creating, opening and deleting a snippet, and a second user's isolation were tested in a headless browser against a production build.
+- **2026-12-31 — Tailwind update (Completed)**: Updated `tailwindcss` and `@tailwindcss/postcss` from 4.3.1 to 4.3.5, which clears the `postcss` entries and takes `npm audit` from 6 to 4. The install needed `--allow-remote=all` for that one command, because npm 12 blocks one of Tailwind's downloads by default. The new version writes many CSS selectors differently, so the old and new stylesheets were compared in a headless browser on 15 views at desktop and phone widths: every element's computed style was the same. Hover and focus styles were not compared. Build and lint pass. The 4 entries left come from Prisma's command line.
