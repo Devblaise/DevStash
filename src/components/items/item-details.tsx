@@ -1,9 +1,10 @@
 import { Calendar, Folder, Paperclip } from "lucide-react";
 
+import { CodeViewer } from "@/components/code/code-viewer";
 import { Badge } from "@/components/ui/badge";
+import { getCodeLanguage, isCodeType } from "@/lib/code-language";
 import type { ItemWithMeta } from "@/lib/db/items";
 import { formatFileSize, formatRelativeTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 interface ItemDetailsProps {
   item: ItemWithMeta;
@@ -38,14 +39,16 @@ export function ItemDetails({ item }: ItemDetailsProps) {
       {item.content ? (
         <section className="flex flex-col gap-2">
           <SectionHeading>Content</SectionHeading>
-          <pre
-            className={cn(
-              "rounded-lg border border-border bg-muted p-4 text-xs wrap-anywhere whitespace-pre-wrap",
-              item.language ? "font-mono" : "font-sans",
-            )}
-          >
-            {item.content}
-          </pre>
+          {isCodeType(item.type.id) ? (
+            <CodeViewer
+              code={item.content}
+              language={getCodeLanguage(item.type.id, item.language)}
+            />
+          ) : (
+            <pre className="rounded-lg border border-border bg-muted p-4 font-sans text-xs wrap-anywhere whitespace-pre-wrap">
+              {item.content}
+            </pre>
+          )}
         </section>
       ) : null}
 
