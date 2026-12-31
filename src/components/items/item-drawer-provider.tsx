@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { recordItemOpened } from "@/actions/items";
 import type { ItemWithMeta } from "@/lib/db/items";
 
 interface ItemDrawerContextValue {
@@ -54,6 +55,10 @@ export function ItemDrawerProvider({ children }: { children: ReactNode }) {
         openItem: (next) => {
           setItem(next);
           setIsOpen(true);
+          // Not important enough to show an error for.
+          recordItemOpened(next.id).catch((error: unknown) =>
+            console.error("Opened item not recorded:", error),
+          );
         },
         replaceItem: (next) =>
           setItem((current) => (current?.id === next.id ? next : current)),

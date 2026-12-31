@@ -1,6 +1,6 @@
 # Current Feature
 
-**Card syntax colours** — The code previews on item cards use the same colours as the editor.
+**Favorites and Recently Used** — Build the two pages the sidebar already links to.
 
 ## Status
 
@@ -8,13 +8,15 @@ Completed
 
 ## Goals
 
-- Snippet and command cards show highlighted code on every page that lists items.
-- The browser downloads nothing extra for it.
+- `/favorites` shows favorite collections and favorite items, 24 items per page.
+- `/recently-used` shows the items the user opened, last opened first, 24 per page. Each card says when it was opened.
+- Opening an item doesn't change its "updated" time or its place in Recent Items.
 
 ## Notes
 
-- The code is highlighted on the server. The editor and the cards share one highlighter, `src/lib/code-highlight.ts`.
-- Only the first 10 lines are highlighted, which is more than a card can show.
+- The `item_last_opened` migration adds `Item.lastOpenedAt`. Run `prisma migrate deploy` on the live database before deploying this code.
+- Only opening the item drawer counts as opening. Creating an item doesn't.
+- The Recently Used list doesn't reorder while the user stays on it, only when it is next loaded.
 
 ## History
 
@@ -52,3 +54,4 @@ Completed
 - **2026-12-31 — Search (Completed)**: The top bar's search box opens `/search?q=...`, which lists the user's matching items, 24 per page. Every word must be found in the title, description, content, URL, file name, language, tags or type (`getSearchFilter()` in `src/lib/db/items.ts`), using Prisma's `contains` with `%`, `_` and `\` escaped. `⌘K` on Macs and `Ctrl+K` elsewhere move the cursor to the box, except while a dialog or the drawer is open. Long text without spaces no longer overflows `EmptyState`. Corrected outdated parts of `README.md` and `architecture.md`. Build and lint pass; the spec's test list was run in a headless browser against a production build. Known gap: going Back between two searches probably leaves an open drawer open, because it only closes when the path changes; not tested.
 - **2026-12-31 — Code editor (Completed)**: Snippets and commands are written in a CodeMirror 6 editor with line numbers, indentation and syntax highlighting, and the item drawer shows them the same way, read-only. Highlighting follows the Language field; commands without one count as `bash` (`src/lib/code-language.ts`). The editor and each language load only when needed, and a plain text box is used until then or if loading fails. Colours are CSS variables in `globals.css`. Tab indents, and Escape then Tab leaves the editor without closing the dialog. Build and lint pass; creating, editing, switching type, validation, keyboard use, mobile and a blocked download were tested in a headless browser against a production build. Known gap: the item cards still show code without highlighting.
 - **2026-12-31 — Card syntax colours (Completed)**: Snippet and command cards show their code in the editor's colours. `CodePreview` highlights the first 10 lines on the server, so the cards need no extra download. The editor and the cards share one highlighter and language lookup (`src/lib/code-highlight.ts`). Code without a known language is shown plain. Build and lint pass; the dashboard, a type page, search results and the drawer were tested in a headless browser against a production build.
+- **2026-12-31 — Favorites and Recently Used (Completed)**: `/favorites` shows favorite collections and items, and `/recently-used` shows the items the user opened, last opened first, both 24 items per page. The `item_last_opened` migration adds `Item.lastOpenedAt`, saved by `recordItemOpened()` when the drawer opens; `updatedAt` stays the same, so opening an item doesn't move it in Recent Items. `getItemPage()` now takes any Prisma filter and can sort by either date. Build and lint pass; both pages, the order, paging, removing a favorite, a second user and signed-out visitors were tested in a headless browser against a production build. The live database needs `prisma migrate deploy` before this code is deployed.

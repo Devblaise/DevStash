@@ -11,9 +11,11 @@ import { formatFileSize, formatRelativeTime } from "@/lib/format";
 
 interface ItemCardProps {
   item: ItemWithMeta;
+  // Shows when the item was opened instead of when it was updated.
+  showLastOpened?: boolean;
 }
 
-export function ItemCard({ item }: ItemCardProps) {
+export function ItemCard({ item, showLastOpened = false }: ItemCardProps) {
   const { type, collectionName } = item;
 
   return (
@@ -89,7 +91,11 @@ export function ItemCard({ item }: ItemCardProps) {
             </>
           ) : null}
         </span>
-        <span className="shrink-0">{formatRelativeTime(item.updatedAt)}</span>
+        <span className="shrink-0">
+          {showLastOpened && item.lastOpenedAt
+            ? `Opened ${formatRelativeTime(item.lastOpenedAt)}`
+            : formatRelativeTime(item.updatedAt)}
+        </span>
       </CardFooter>
     </Card>
   );

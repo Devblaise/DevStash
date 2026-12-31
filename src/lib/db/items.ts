@@ -24,6 +24,7 @@ export interface ItemWithMeta {
   isFavorite: boolean;
   isPinned: boolean;
   updatedAt: Date;
+  lastOpenedAt: Date | null;
   type: ItemTypeSummary;
   collectionId: string | null;
   collectionName: string | null;
@@ -45,6 +46,7 @@ export const itemSelect = {
   isFavorite: true,
   isPinned: true,
   updatedAt: true,
+  lastOpenedAt: true,
   type: { select: { id: true, name: true, icon: true, color: true } },
   collectionId: true,
   collection: { select: { name: true } },
@@ -96,10 +98,6 @@ export async function getRecentItems(
   return rows.map(toItemWithMeta);
 }
 
-interface SearchFilter {
-  AND: Prisma.ItemWhereInput[];
-}
-
 function containsText(text: string) {
   // Prisma leaves LIKE's special characters as they are, so "_" would match
   // every item.
@@ -137,7 +135,7 @@ function matchWord(word: string, types: ItemTypeSummary[]) {
 }
 
 /** Filter for items where every word is found in at least one field. */
-export async function getSearchFilter(words: string[]): Promise<SearchFilter> {
+export async function getSearchFilter(words: string[]): Promise<Prisma.ItemWhereInput> {
   const types = await getItemTypes();
   return { AND: words.map((word) => matchWord(word, types)) };
 }
@@ -150,15 +148,17 @@ export interface ItemPage {
 }
 
 /**
- * One page of the current user's items that match the filter, most recently
- * updated first. A page past the end gives the last one, e.g. after its only
- * item is deleted.
+ * One page of the current user's items that match the filter, the latest date
+ * first. A page past the end gives the last one, e.g. after its only item is
+ * deleted.
  */
 export async function getItemPage(
-  filter: { typeId: string } | { collectionId: string } | SearchFilter,
+  filter: Prisma.ItemWhereInput,
   requestedPage: number,
+  sortBy: "updatedAt" | "lastOpenedAt" = "updatedAt",
 ): Promise<ItemPage> {
   const userId = await getCurrentUserId();
+  // userId comes last, so no filter can replace it.
   const where = { ...filter, userId };
 
   const total = await prisma.item.count({ where });
@@ -169,7 +169,7 @@ export async function getItemPage(
     where,
     select: itemSelect,
     // The id keeps the order stable between pages.
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    orderBy: [{ [sortBy]: "desc" }, { id: "asc" }],
     skip: (page - 1) * ITEMS_PER_PAGE,
     take: ITEMS_PER_PAGE,
   });
