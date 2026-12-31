@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { CodeField } from "@/components/code/code-field";
 import { TextareaField } from "@/components/textarea-field";
 import { Label } from "@/components/ui/label";
 import {
@@ -12,6 +13,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useAuthForm } from "@/hooks/use-auth-form";
+import { getCodeLanguage, isCodeType } from "@/lib/code-language";
 import type { ItemWithMeta } from "@/lib/db/items";
 import {
   getItemSchema,
@@ -54,6 +56,10 @@ export function ItemForm({
     onSubmit,
   );
   const fields = getTypeFields(typeId);
+  // Kept here because the content moves between two kinds of field when the
+  // type changes.
+  const [content, setContent] = useState(item?.content ?? "");
+  const [language, setLanguage] = useState(item?.language ?? "");
 
   // Fields the type doesn't have are hidden, not removed, so switching type
   // and back keeps what was typed. The schema ignores them.
@@ -94,20 +100,37 @@ export function ItemForm({
         />
       </div>
       <div hidden={!fields.content}>
-        <TextareaField
-          name="content"
-          label="Content"
-          defaultValue={item?.content ?? ""}
-          className="max-h-80 min-h-40 font-mono"
-          spellCheck={false}
-          error={fieldErrors.content?.[0]}
-        />
+        {isCodeType(typeId) ? (
+          <CodeField
+            name="content"
+            label="Content"
+            value={content}
+            onChange={(value) => {
+              setContent(value);
+              // The editor doesn't send the form a change event.
+              onChange();
+            }}
+            language={getCodeLanguage(typeId, language)}
+            error={fieldErrors.content?.[0]}
+          />
+        ) : (
+          <TextareaField
+            name="content"
+            label="Content"
+            defaultValue={content}
+            onChange={(event) => setContent(event.target.value)}
+            className="max-h-80 min-h-40 font-mono"
+            spellCheck={false}
+            error={fieldErrors.content?.[0]}
+          />
+        )}
       </div>
       <div hidden={!fields.language}>
         <FormField
           name="language"
           label="Language (optional)"
-          defaultValue={item?.language ?? ""}
+          value={language}
+          onChange={(event) => setLanguage(event.target.value)}
           placeholder="e.g. ts, python, bash"
           autoComplete="off"
           autoCapitalize="none"

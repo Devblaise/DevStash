@@ -1,6 +1,6 @@
 # Current Feature
 
-**Search** — Let users find their items by typing in the top bar. Full spec: `context/features/search-spec.md`.
+**Code editor** — Snippets and commands get a real code editor instead of a plain text box.
 
 ## Status
 
@@ -8,14 +8,15 @@ Completed
 
 ## Goals
 
-- Enter in the search box opens `/search?q=...`; `⌘K` or `Ctrl+K` moves the cursor to the box.
-- An item matches when every word is found in its title, description, content, URL, file name, language, tags or type.
-- `/search` shows the matching items, 24 per page, and they open in the existing drawer.
-- Users only ever find their own items.
+- Creating or editing a snippet or command uses an editor with line numbers, indentation and syntax highlighting.
+- The item drawer shows their code with the same highlighting, read-only.
+- Highlighting follows the Language field; commands without a language are treated as shell commands.
+- Prompts and notes keep the plain text box.
 
 ## Notes
 
-- No migration or new package. Uses Prisma's `contains` rather than Postgres full-text search, so `debounce` finds `useDebounce`.
+- Uses CodeMirror 6 rather than Monaco: it is much smaller and works on phones. It loads only when code is shown, and each language only when needed. Until then, or if loading fails, a plain text box is used.
+- Tab indents, so Escape then Tab leaves the editor. Escape inside the editor doesn't close the dialog around it.
 
 ## History
 
@@ -51,3 +52,4 @@ Completed
 - **2026-12-31 — Security updates (Completed)**: Upgraded Next.js from 16.3.8 to 16.5.3, which had 9 security advisories. Password sign-in now allows 10 attempts per email in 15 minutes (`src/lib/sign-in-limit.ts`), on top of Better Auth's limit per IP address, which could be bypassed with made-up addresses. A sign-in or password reset clears the count. `updateItem` now locks the item first, because saves sent at the same time failed when both added the same tags. Build and lint pass; CRUD, one user attacking another's data, tampered input, sessions and the new limit were tested in a headless browser against a production build. Not tested: a full GitHub sign-in after the upgrade. Known gap: `npm audit` still lists 31 vulnerable packages, including the direct dependencies `prisma` and `shadcn`.
 - **2026-12-31 — Sidebar counts (Completed)**: The sidebar shows how many items each type has, and the totals beside the "Types" and "Collections" headings. Both sections fold through a shared `CollapsibleSection`. The numbers next to each collection are its items, which looked like a mismatch with the dashboard's collection total. `getItemTypeCounts()` is now cached per request, so the sidebar and profile page share one query. Build and lint pass; tested in a headless browser at desktop and mobile widths, including that counts update after creating an item or collection.
 - **2026-12-31 — Search (Completed)**: The top bar's search box opens `/search?q=...`, which lists the user's matching items, 24 per page. Every word must be found in the title, description, content, URL, file name, language, tags or type (`getSearchFilter()` in `src/lib/db/items.ts`), using Prisma's `contains` with `%`, `_` and `\` escaped. `⌘K` on Macs and `Ctrl+K` elsewhere move the cursor to the box, except while a dialog or the drawer is open. Long text without spaces no longer overflows `EmptyState`. Corrected outdated parts of `README.md` and `architecture.md`. Build and lint pass; the spec's test list was run in a headless browser against a production build. Known gap: going Back between two searches probably leaves an open drawer open, because it only closes when the path changes; not tested.
+- **2026-12-31 — Code editor (Completed)**: Snippets and commands are written in a CodeMirror 6 editor with line numbers, indentation and syntax highlighting, and the item drawer shows them the same way, read-only. Highlighting follows the Language field; commands without one count as `bash` (`src/lib/code-language.ts`). The editor and each language load only when needed, and a plain text box is used until then or if loading fails. Colours are CSS variables in `globals.css`. Tab indents, and Escape then Tab leaves the editor without closing the dialog. Build and lint pass; creating, editing, switching type, validation, keyboard use, mobile and a blocked download were tested in a headless browser against a production build. Known gap: the item cards still show code without highlighting.

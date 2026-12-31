@@ -1,3 +1,5 @@
+import type { ChangeEventHandler } from "react";
+
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -8,6 +10,7 @@ interface TextareaFieldProps {
   error?: string;
   className?: string;
   spellCheck?: boolean;
+  onChange?: ChangeEventHandler<HTMLTextAreaElement>;
 }
 
 export function TextareaField({ name, label, error, ...props }: TextareaFieldProps) {
