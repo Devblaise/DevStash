@@ -12,7 +12,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// The site's address, for links that must be complete, such as preview images.
+// Without it Next.js uses the address Vercel provides.
+const siteUrl = process.env.BETTER_AUTH_URL;
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: { default: "DevStash", template: "%s | DevStash" },
   description: "Store Smarter. Build Faster. A developer knowledge hub.",
 };

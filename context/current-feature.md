@@ -1,6 +1,6 @@
 # Current Feature
 
-**Home page** — Replace the placeholder at `/` with a page that shows visitors what DevStash does.
+**Preview image** — Links to DevStash show a picture when they are shared.
 
 ## Status
 
@@ -8,14 +8,13 @@ Completed
 
 ## Goals
 
-- Says what DevStash is, with "Get started" and "Sign in" buttons.
-- Shows only features that work today, and the free plan with its limits.
-- Modern, crisp dark design with animation that respects reduced motion.
+- A 1200 × 630 image with the name, the home page's headline and a sample command.
+- Works for the home, sign-in and register pages.
 
 ## Notes
 
-- Pro, AI features and file uploads are left out until they exist.
-- The text and sample items are in `src/lib/home-content.ts`. The limits come from `src/lib/plan.ts`.
+- The image is made during the build by `src/app/opengraph-image.tsx`.
+- `BETTER_AUTH_URL` must be the site's real address during the build, or the image's link is wrong. If it isn't set, Next.js uses the address Vercel provides.
 
 ## History
 
@@ -58,3 +57,4 @@ Completed
 - **2026-12-31 — Tailwind update (Completed)**: Updated `tailwindcss` and `@tailwindcss/postcss` from 4.3.1 to 4.3.5, which clears the `postcss` entries and takes `npm audit` from 6 to 4. The install needed `--allow-remote=all` for that one command, because npm 12 blocks one of Tailwind's downloads by default. The new version writes many CSS selectors differently, so the old and new stylesheets were compared in a headless browser on 15 views at desktop and phone widths: every element's computed style was the same. Hover and focus styles were not compared. Build and lint pass. The 4 entries left come from Prisma's command line.
 - **2026-12-31 — Free plan limits (Completed)**: Free users can create up to 50 items and 3 collections (`src/lib/plan.ts`); Pro users have no limits. `createWithinPlan()` in `src/lib/db/plan.ts` locks the user's row, counts and creates in one transaction, so saves sent at the same time can't pass the limit. At the limit, the "New item" and "New collection" dialogs show a message instead of the form, and a form that was already open keeps its text. Existing items and collections can still be edited and deleted, even above the limit. The top bar's button is behind `Suspense`, so the page doesn't wait for the collections. Build and lint pass; tested in a headless browser against a production build with five simultaneous saves, a Pro user, a user over the limit and phone width. Known gap: there is no way to upgrade yet.
 - **2026-12-31 — Home page (Completed)**: `/` is now a static home page with a searchable demo of sample items, the item types, the main features and the free plan (`src/components/home/`). The demo types example searches by itself until the visitor pauses it or takes over, and stops off screen (`useTypedSearches`, `useIsInView`). Sections rise into place with CSS scroll animations (the `reveal` utility in `globals.css`), so no animation library was added; with reduced motion nothing moves by itself. The sample code is highlighted on the server through `CodePreview`, which now accepts a `className`. Build and lint pass; the demo, the links, reduced motion, JavaScript switched off and widths from 320 to 1280 pixels were tested in a headless browser against a production build. Only Chromium was tested. Known gap: there is no preview image for shared links.
+- **2026-12-31 — Preview image (Completed)**: Links to DevStash now show a preview image in chats and on social media. `src/app/opengraph-image.tsx` draws it with Next's `ImageResponse` during the build, using Geist font files in `assets/fonts` (SIL Open Font License, included). The root layout sets `metadataBase` from `BETTER_AUTH_URL`, because these links must be complete addresses. Build and lint pass; the image and the tags on the home, sign-in and register pages were checked against a production build. Not tested on a real social site, which needs the live address.
