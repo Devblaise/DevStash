@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Clock,
   Folder,
-  Plus,
   Sparkles,
   Star,
 } from "lucide-react";
@@ -12,6 +11,7 @@ import {
 import { UserMenu } from "@/components/auth/user-menu";
 import { Brand } from "@/components/dashboard/brand";
 import { TypeIcon } from "@/components/dashboard/type-icon";
+import { NewItemDialog } from "@/components/items/new-item-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -35,11 +35,7 @@ import { getCollections } from "@/lib/db/collections";
 import { getItemTypes } from "@/lib/db/item-types";
 import { getItemStats } from "@/lib/db/items";
 import { getCurrentUser } from "@/lib/db/user";
-
-// e.g. "Snippet" -> /items/snippets
-function typeHref(name: string) {
-  return `/items/${name.toLowerCase()}s`;
-}
+import { getTypeSlug } from "@/lib/item-type-slug";
 
 export async function AppSidebar() {
   const [user, itemTypes, collections, itemStats] = await Promise.all([
@@ -64,10 +60,12 @@ export async function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <Button className="w-full justify-start gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
-              <Plus className="size-4" />
-              New Item
-            </Button>
+            <NewItemDialog
+              label="New Item"
+              itemTypes={itemTypes}
+              collections={collections.map(({ id, name }) => ({ id, name }))}
+              className="w-full justify-start"
+            />
           </SidebarGroupContent>
         </SidebarGroup>
 
@@ -95,7 +93,7 @@ export async function AppSidebar() {
             <SidebarMenu>
               {itemTypes.map((type) => (
                 <SidebarMenuItem key={type.id}>
-                  <SidebarMenuButton render={<Link href={typeHref(type.name)} />}>
+                  <SidebarMenuButton render={<Link href={`/items/${getTypeSlug(type.name)}`} />}>
                     <TypeIcon name={type.icon ?? ""} color={type.color ?? undefined} />
                     <span>{type.name}</span>
                   </SidebarMenuButton>

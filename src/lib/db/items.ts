@@ -7,6 +7,7 @@ import { getCurrentUserId } from "@/lib/db/user";
 import { prisma } from "@/lib/prisma";
 
 const RECENT_ITEMS_LIMIT = 10;
+const ITEMS_PER_PAGE = 24;
 
 export interface ItemWithMeta {
   id: string;
@@ -22,13 +23,14 @@ export interface ItemWithMeta {
   isPinned: boolean;
   updatedAt: Date;
   type: ItemTypeSummary;
+  collectionId: string | null;
   collectionName: string | null;
   // Flattened from the ItemTag join — the card renders plain names.
   tags: string[];
 }
 
-// Everything the item card needs, resolved in a single query per call.
-const itemSelect = {
+// Everything the card and drawer need, resolved in a single query per call.
+export const itemSelect = {
   id: true,
   title: true,
   description: true,
@@ -42,8 +44,12 @@ const itemSelect = {
   isPinned: true,
   updatedAt: true,
   type: { select: { id: true, name: true, icon: true, color: true } },
+  collectionId: true,
   collection: { select: { name: true } },
-  tags: { select: { tag: { select: { name: true } } } },
+  tags: {
+    select: { tag: { select: { name: true } } },
+    orderBy: { tag: { name: "asc" } },
+  },
 } as const;
 
 type ItemRow = {
@@ -51,7 +57,11 @@ type ItemRow = {
   tags: { tag: { name: string } }[];
 } & Omit<ItemWithMeta, "collectionName" | "tags">;
 
-function toItemWithMeta({ collection, tags, ...item }: ItemRow): ItemWithMeta {
+export function toItemWithMeta({
+  collection,
+  tags,
+  ...item
+}: ItemRow): ItemWithMeta {
   return {
     ...item,
     collectionName: collection?.name ?? null,
@@ -82,6 +92,39 @@ export async function getRecentItems(
     take: limit,
   });
   return rows.map(toItemWithMeta);
+}
+
+export interface ItemPage {
+  items: ItemWithMeta[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+/**
+ * One page of the current user's items of a type, most recently updated first.
+ * A page past the end gives the last one, e.g. after its only item is deleted.
+ */
+export async function getItemsByType(
+  typeId: string,
+  requestedPage: number,
+): Promise<ItemPage> {
+  const userId = await getCurrentUserId();
+  const where = { userId, typeId };
+
+  const total = await prisma.item.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
+  const page = Math.min(requestedPage, pageCount);
+
+  const rows = await prisma.item.findMany({
+    where,
+    select: itemSelect,
+    // The id keeps the order stable between pages.
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    skip: (page - 1) * ITEMS_PER_PAGE,
+    take: ITEMS_PER_PAGE,
+  });
+  return { items: rows.map(toItemWithMeta), total, page, pageCount };
 }
 
 export interface ItemStats {

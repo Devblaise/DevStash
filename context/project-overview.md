@@ -374,7 +374,7 @@ Refer to the screenshots below as a base for the dashboard UI. it does not have 
 
 - **Collapsible sidebar** with filters & collections
 - Main grid / list workspace
-- Full-screen item editor
+- Item drawer for viewing and editing
 
 ### Responsive
 

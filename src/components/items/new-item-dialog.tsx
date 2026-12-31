@@ -1,0 +1,111 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { createItem } from "@/actions/items";
+import { DiscardChangesDialog } from "@/components/items/discard-changes-dialog";
+import { ItemForm, type CollectionOption } from "@/components/items/item-form";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { useDiscardGuard } from "@/hooks/use-discard-guard";
+import type { ItemTypeSummary } from "@/lib/db/item-types";
+import { cn } from "@/lib/utils";
+import { isCreatableType } from "@/lib/validation/items";
+
+interface NewItemDialogProps {
+  label: string;
+  itemTypes: ItemTypeSummary[];
+  collections: CollectionOption[];
+  className?: string;
+}
+
+export function NewItemDialog({
+  label,
+  itemTypes,
+  collections,
+  className,
+}: NewItemDialogProps) {
+  const types = itemTypes.filter((type) => isCreatableType(type.id));
+  const [isOpen, setIsOpen] = useState(false);
+  const [typeId, setTypeId] = useState(types[0]?.id ?? "");
+  const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
+
+  function close() {
+    setIsOpen(false);
+    reset();
+  }
+
+  // The form is unmounted when closed, so it always opens empty.
+  return (
+    <>
+      <Dialog
+        open={isOpen}
+        onOpenChange={(open) => (open ? setIsOpen(true) : guard(close))}
+      >
+        <DialogTrigger
+          render={
+            <Button
+              className={cn(
+                "gap-2 bg-emerald-600 text-white hover:bg-emerald-700",
+                className,
+              )}
+            />
+          }
+        >
+          <Plus className="size-4" />
+          {label}
+        </DialogTrigger>
+        <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New item</DialogTitle>
+          </DialogHeader>
+          <ItemForm
+            typeId={typeId}
+            collections={collections}
+            submitLabel="Create item"
+            onChange={markDirty}
+            onSubmit={async (values) => {
+              const result = await createItem(typeId, values);
+              if (!result.success) return result.error;
+              toast.success(`${result.data.type.name} created`, {
+                description: result.data.title,
+              });
+              close();
+              return null;
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="typeId">Type</Label>
+              <NativeSelect
+                id="typeId"
+                value={typeId}
+                onChange={(event) => setTypeId(event.target.value)}
+                className="w-full"
+              >
+                {types.map((type) => (
+                  <NativeSelectOption key={type.id} value={type.id}>
+                    {type.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+          </ItemForm>
+        </DialogContent>
+      </Dialog>
+      <DiscardChangesDialog {...dialogProps} />
+    </>
+  );
+}
