@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   Boxes,
@@ -35,15 +36,56 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { getCollections } from "@/lib/db/collections";
-import { getItemTypes } from "@/lib/db/item-types";
-import { getItemStats } from "@/lib/db/items";
+import { getItemStats, getItemTypeCounts } from "@/lib/db/items";
 import { getCurrentUser } from "@/lib/db/user";
 import { getTypeSlug } from "@/lib/item-type-slug";
+import { cn } from "@/lib/utils";
+
+interface CollapsibleSectionProps {
+  title: string;
+  count: number;
+  // A button beside the heading. The heading is a button itself, so the two
+  // can't be nested.
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+/** A sidebar list with its total, folded by clicking the heading. */
+function CollapsibleSection({
+  title,
+  count,
+  action,
+  children,
+}: CollapsibleSectionProps) {
+  return (
+    <Collapsible defaultOpen>
+      <SidebarGroup>
+        <SidebarGroupLabel
+          render={<CollapsibleTrigger />}
+          className={cn(
+            "group/collapsible w-full cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            action && "pr-9",
+          )}
+        >
+          {title}
+          <span className="ml-1.5 tabular-nums">({count})</span>
+          <ChevronRight className="ml-auto transition-transform group-data-[panel-open]/collapsible:rotate-90" />
+        </SidebarGroupLabel>
+        {action}
+        <CollapsibleContent>
+          <SidebarGroupContent>
+            <SidebarMenu>{children}</SidebarMenu>
+          </SidebarGroupContent>
+        </CollapsibleContent>
+      </SidebarGroup>
+    </Collapsible>
+  );
+}
 
 export async function AppSidebar() {
   const [user, itemTypes, collections, itemStats] = await Promise.all([
     getCurrentUser(),
-    getItemTypes(),
+    getItemTypeCounts(),
     getCollections(),
     getItemStats(),
   ]);
@@ -88,59 +130,45 @@ export async function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Types</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {itemTypes.map((type) => (
-                <SidebarMenuItem key={type.id}>
-                  <SidebarMenuButton render={<Link href={`/items/${getTypeSlug(type.name)}`} />}>
-                    <TypeIcon name={type.icon ?? ""} color={type.color ?? undefined} />
-                    <span>{type.name}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <CollapsibleSection title="Types" count={itemTypes.length}>
+          {itemTypes.map((type) => (
+            <SidebarMenuItem key={type.id}>
+              <SidebarMenuButton render={<Link href={`/items/${getTypeSlug(type.name)}`} />}>
+                <TypeIcon name={type.icon ?? ""} color={type.color ?? undefined} />
+                <span>{type.name}</span>
+              </SidebarMenuButton>
+              <SidebarMenuBadge>{type.count}</SidebarMenuBadge>
+            </SidebarMenuItem>
+          ))}
+        </CollapsibleSection>
 
-        <Collapsible defaultOpen>
-          <SidebarGroup>
-            <SidebarGroupLabel
-              render={<CollapsibleTrigger />}
-              className="group/collapsible w-full cursor-pointer pr-9 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              Collections
-              <ChevronRight className="ml-auto transition-transform group-data-[panel-open]/collapsible:rotate-90" />
-            </SidebarGroupLabel>
+        <CollapsibleSection
+          title="Collections"
+          count={collections.length}
+          action={
             <CollectionDialog
               trigger={<SidebarGroupAction aria-label="New collection" />}
             >
               <Plus />
             </CollectionDialog>
-            <CollapsibleContent>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {collections.map((collection) => (
-                    <SidebarMenuItem key={collection.id}>
-                      <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
-                        <Folder
-                          style={
-                            collection.accentColor
-                              ? { color: collection.accentColor }
-                              : undefined
-                          }
-                        />
-                        <span>{collection.name}</span>
-                      </SidebarMenuButton>
-                      <SidebarMenuBadge>{collection.itemCount}</SidebarMenuBadge>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </CollapsibleContent>
-          </SidebarGroup>
-        </Collapsible>
+          }
+        >
+          {collections.map((collection) => (
+            <SidebarMenuItem key={collection.id}>
+              <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
+                <Folder
+                  style={
+                    collection.accentColor
+                      ? { color: collection.accentColor }
+                      : undefined
+                  }
+                />
+                <span>{collection.name}</span>
+              </SidebarMenuButton>
+              <SidebarMenuBadge>{collection.itemCount}</SidebarMenuBadge>
+            </SidebarMenuItem>
+          ))}
+        </CollapsibleSection>
       </SidebarContent>
 
       <SidebarFooter className="gap-2 border-t border-border">
