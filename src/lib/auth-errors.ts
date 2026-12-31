@@ -10,6 +10,9 @@ interface AuthError {
 
 /** Message for an error returned by `authClient`. */
 export function getAuthErrorMessage({ status, code }: AuthError): string {
+  if (code === "TOO_MANY_SIGN_IN_ATTEMPTS") {
+    return "Too many attempts for this email. Try again in 15 minutes, or reset your password.";
+  }
   if (status === 429) {
     return "Too many attempts. Wait a moment and try again.";
   }

@@ -2,13 +2,14 @@ import "server-only";
 
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 
 import { sendPasswordResetEmail } from "@/lib/password-reset-email";
 import { prisma } from "@/lib/prisma";
 import { sendSignInEmail } from "@/lib/sign-in-email";
+import { clearSignInAttempts, countSignInAttempt } from "@/lib/sign-in-limit";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -28,6 +29,21 @@ const SIGN_IN_METHODS: Record<string, string> = {
   "/callback/:id": "GitHub",
 };
 
+const beforeAuth = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/sign-in/email") return;
+
+  // Better Auth checks the body after this hook, so it can be anything here.
+  const email: unknown = ctx.body?.email;
+  if (typeof email !== "string") return;
+  // The same answer whether or not the email has an account.
+  if (!(await countSignInAttempt(email))) {
+    throw new APIError("TOO_MANY_REQUESTS", {
+      code: "TOO_MANY_SIGN_IN_ATTEMPTS",
+      message: "Too many sign-in attempts for this email.",
+    });
+  }
+});
+
 const afterAuth = createAuthMiddleware(async (ctx) => {
   // For an existing email, sign-up returns a made-up user whose id does not
   // look like Prisma's, which would give it away. So no user is returned.
@@ -40,6 +56,7 @@ const afterAuth = createAuthMiddleware(async (ctx) => {
   if (!method || !signIn) return;
 
   const { user, session } = signIn;
+  if (ctx.path === "/sign-in/email") await clearSignInAttempts(user.email);
   // Runs once the response is sent, so sign-in never waits for the email.
   after(() =>
     sendSignInEmail({
@@ -70,11 +87,13 @@ export const auth = betterAuth({
           after(() => sendPasswordResetEmail({ email: user.email, url, token }))
       : undefined,
     revokeSessionsOnPasswordReset: true,
+    // So someone locked out by another person's attempts can get back in.
+    onPasswordReset: ({ user }) => clearSignInAttempts(user.email),
   },
   // Only hashes of reset tokens are stored, so a leaked database can't be used
   // to reset passwords.
   verification: { storeIdentifier: "hashed" },
-  hooks: { after: afterAuth },
+  hooks: { before: beforeAuth, after: afterAuth },
   socialProviders: {
     github: {
       clientId: requireEnv("GITHUB_CLIENT_ID"),

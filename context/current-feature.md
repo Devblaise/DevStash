@@ -1,6 +1,6 @@
 # Current Feature
 
-**Sidebar hydration error** — Signed-in pages log a React hydration error on phone-sized screens.
+**Security updates** — Fix the problems found by a CRUD security test before search is built.
 
 ## Status
 
@@ -8,12 +8,14 @@ Completed
 
 ## Goals
 
-- No hydration error on any signed-in page, on phones or desktop.
-- The sidebar works as before on both, and when the window is resized between them.
+- Next.js has no known security advisories.
+- Password guessing is limited per email, not only per IP address.
+- Saving the same item several times at once never fails.
 
 ## Notes
 
-- The sidebar streams in after the page. By then its provider had already switched to the phone version, which didn't match the server's desktop HTML.
+- Better Auth deletes rate-limit rows whose `lastRequest` is over a minute old, so the per-email rows store when the limit ends instead.
+- Anyone can block password sign-in for an email for up to 15 minutes at a time by guessing wrong. A password reset lifts it, and GitHub sign-in is not affected.
 
 ## History
 
@@ -46,3 +48,4 @@ Completed
 - **2026-12-31 — Items CRUD (Completed)**: "New Item" and "New" open a dialog that creates Snippets, Prompts, Notes, Commands and Links. Clicking a card opens a drawer to view, edit, copy, favorite, pin and delete the item, and `/items/[type]` lists every item of a type, 24 per page. The Server Actions in `src/actions/items.ts` check that the item, type and collection are the user's, and validate with the same Zod schemas as the forms. The open item lives in the layout (`ItemDrawerProvider`), because its card can disappear, e.g. after unpinning. Upgraded Next.js to 16.3.8, because 16.2 often kept showing old data after `refresh()` on pages with a `loading.tsx`. The mobile sidebar now closes after choosing a link. Added the shadcn `textarea` and `native-select` components. Build and lint pass; tested in a headless browser against a production build, including one user trying to change another's items. Not tested: GitHub sign-in after the upgrade. Known gaps: File and Image items can't be created until uploads exist, collections can only be chosen, not created, and phone-sized screens log a React hydration error that was there before.
 - **2026-12-31 — Collections CRUD (Completed)**: "New Collection" in the top bar, "+" in the sidebar and a button on an empty dashboard open a dialog that creates a collection. `/collections/[id]` lists its items, 24 per page, with Edit, Favorite and Delete; deleting keeps the items. "New Item" on that page starts with the collection chosen. The top bar's "New" button was replaced because it did the same as "New Item". Moved the action wrapper (`src/lib/run-action.ts`), the page links and the multi-line field out of the items code so both features share them. Build and lint pass; tested in a headless browser against a production build, including one user trying to change another's collections. In the development database, the demo user's data was moved to a real account and the demo user deleted; running the seed creates it again. Known gaps: on phones "New Item" is only in the sidebar, and phone-sized screens still log the older React hydration error.
 - **2026-12-31 — Sidebar hydration error (Completed)**: Signed-in pages no longer log a React hydration error on phone-sized screens. The sidebar streams in after the page, when its provider had already switched to the phone version, which didn't match the server's desktop HTML. `useIsMobile()` now uses `useSyncExternalStore`, and `useSidebar()` calls it in each component instead of sharing the answer through the context. Reinstalling shadcn's `sidebar` would overwrite that second part. Build and lint pass; 72 page loads at phone and desktop widths gave no errors, and the item and collection tests still pass.
+- **2026-12-31 — Security updates (Completed)**: Upgraded Next.js from 16.3.8 to 16.5.3, which had 9 security advisories. Password sign-in now allows 10 attempts per email in 15 minutes (`src/lib/sign-in-limit.ts`), on top of Better Auth's limit per IP address, which could be bypassed with made-up addresses. A sign-in or password reset clears the count. `updateItem` now locks the item first, because saves sent at the same time failed when both added the same tags. Build and lint pass; CRUD, one user attacking another's data, tampered input, sessions and the new limit were tested in a headless browser against a production build. Not tested: a full GitHub sign-in after the upgrade. Known gap: `npm audit` still lists 31 vulnerable packages, including the direct dependencies `prisma` and `shadcn`.
