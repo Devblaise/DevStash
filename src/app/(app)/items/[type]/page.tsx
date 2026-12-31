@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { z } from "zod";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
-import { buttonVariants } from "@/components/ui/button";
+import { PageLinks } from "@/components/items/page-links";
 import { getItemTypes } from "@/lib/db/item-types";
-import { getItemsByType } from "@/lib/db/items";
+import { getItemPage } from "@/lib/db/items";
 import { getTypeSlug } from "@/lib/item-type-slug";
+import { pageSchema } from "@/lib/validation/page";
 
 interface ItemsPageProps {
   params: Promise<{ type: string }>;
   searchParams: Promise<{ page?: string | string[] }>;
 }
-
-// Anything that isn't a valid page number shows the first page.
-const pageSchema = z.coerce.number().int().min(1).catch(1);
 
 async function findType(slug: string) {
   const types = await getItemTypes();
@@ -30,27 +26,6 @@ export async function generateMetadata({
   return { title: type ? `${type.name}s` : "Page not found" };
 }
 
-interface PageLinkProps {
-  label: string;
-  href: string | null;
-}
-
-function PageLink({ label, href }: PageLinkProps) {
-  const className = buttonVariants({ variant: "outline", size: "sm" });
-  if (!href) {
-    return (
-      <span aria-disabled="true" className={`${className} opacity-50`}>
-        {label}
-      </span>
-    );
-  }
-  return (
-    <Link href={href} className={className}>
-      {label}
-    </Link>
-  );
-}
-
 export default async function ItemsPage({
   params,
   searchParams,
@@ -59,8 +34,8 @@ export default async function ItemsPage({
   const type = await findType(slug);
   if (!type) notFound();
 
-  const { items, total, page, pageCount } = await getItemsByType(
-    type.id,
+  const { items, total, page, pageCount } = await getItemPage(
+    { typeId: type.id },
     pageSchema.parse(query.page),
   );
 
@@ -83,24 +58,7 @@ export default async function ItemsPage({
         <EmptyState message={`No ${type.name.toLowerCase()}s yet`} />
       )}
 
-      {pageCount > 1 ? (
-        <nav
-          aria-label="Pages"
-          className="flex items-center justify-center gap-3 text-sm"
-        >
-          <PageLink
-            label="Previous"
-            href={page > 1 ? `/items/${slug}?page=${page - 1}` : null}
-          />
-          <span className="text-muted-foreground">
-            Page {page} of {pageCount}
-          </span>
-          <PageLink
-            label="Next"
-            href={page < pageCount ? `/items/${slug}?page=${page + 1}` : null}
-          />
-        </nav>
-      ) : null}
+      <PageLinks path={`/items/${slug}`} page={page} pageCount={pageCount} />
     </div>
   );
 }

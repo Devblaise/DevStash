@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { TextareaField } from "@/components/textarea-field";
 import { Label } from "@/components/ui/label";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuthForm } from "@/hooks/use-auth-form";
 import type { ItemWithMeta } from "@/lib/db/items";
 import {
@@ -29,6 +29,8 @@ interface ItemFormProps {
   collections: CollectionOption[];
   // The item being edited; left out when creating one.
   item?: ItemWithMeta;
+  // The collection chosen at first when creating an item.
+  defaultCollectionId?: string;
   submitLabel: string;
   // Returns an error message, or null when the item was saved.
   onSubmit: (values: ItemValues) => Promise<string | null>;
@@ -37,41 +39,11 @@ interface ItemFormProps {
   children?: ReactNode;
 }
 
-interface TextareaFieldProps {
-  name: string;
-  label: string;
-  defaultValue: string;
-  error?: string;
-  className?: string;
-  spellCheck?: boolean;
-}
-
-function TextareaField({ name, label, error, ...props }: TextareaFieldProps) {
-  const errorId = `${name}-error`;
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Textarea
-        id={name}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        {...props}
-      />
-      {error ? (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 export function ItemForm({
   typeId,
   collections,
   item,
+  defaultCollectionId = "",
   submitLabel,
   onSubmit,
   onChange,
@@ -157,7 +129,7 @@ export function ItemForm({
         <NativeSelect
           id="collectionId"
           name="collectionId"
-          defaultValue={item?.collectionId ?? ""}
+          defaultValue={item ? (item.collectionId ?? "") : defaultCollectionId}
           className="w-full"
         >
           <NativeSelectOption value="">No collection</NativeSelectOption>

@@ -4,11 +4,13 @@ import {
   ChevronRight,
   Clock,
   Folder,
+  Plus,
   Sparkles,
   Star,
 } from "lucide-react";
 
 import { UserMenu } from "@/components/auth/user-menu";
+import { CollectionDialog } from "@/components/collections/collection-dialog";
 import { Brand } from "@/components/dashboard/brand";
 import { TypeIcon } from "@/components/dashboard/type-icon";
 import { NewItemDialog } from "@/components/items/new-item-dialog";
@@ -23,6 +25,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
@@ -61,10 +64,8 @@ export async function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <NewItemDialog
-              label="New Item"
               itemTypes={itemTypes}
               collections={collections.map(({ id, name }) => ({ id, name }))}
-              className="w-full justify-start"
             />
           </SidebarGroupContent>
         </SidebarGroup>
@@ -107,11 +108,16 @@ export async function AppSidebar() {
           <SidebarGroup>
             <SidebarGroupLabel
               render={<CollapsibleTrigger />}
-              className="group/collapsible w-full cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              className="group/collapsible w-full cursor-pointer pr-9 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               Collections
               <ChevronRight className="ml-auto transition-transform group-data-[panel-open]/collapsible:rotate-90" />
             </SidebarGroupLabel>
+            <CollectionDialog
+              trigger={<SidebarGroupAction aria-label="New collection" />}
+            >
+              <Plus />
+            </CollectionDialog>
             <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>

@@ -8,7 +8,7 @@ Let users create, view, edit and delete their own items. The "New Item" buttons,
 
 ### Create
 
-- "New Item" in the sidebar and "New" in the top bar open the same dialog
+- "New Item" in the sidebar opens a dialog
 - Type choices: Snippet, Prompt, Note, Command and Link. File and Image need uploads, so they are left out for now
 - The fields depend on the type:
 

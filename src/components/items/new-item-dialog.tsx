@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -22,25 +23,25 @@ import {
 } from "@/components/ui/native-select";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
 import type { ItemTypeSummary } from "@/lib/db/item-types";
-import { cn } from "@/lib/utils";
 import { isCreatableType } from "@/lib/validation/items";
 
 interface NewItemDialogProps {
-  label: string;
   itemTypes: ItemTypeSummary[];
   collections: CollectionOption[];
-  className?: string;
 }
 
 export function NewItemDialog({
-  label,
   itemTypes,
   collections,
-  className,
 }: NewItemDialogProps) {
   const types = itemTypes.filter((type) => isCreatableType(type.id));
   const [isOpen, setIsOpen] = useState(false);
   const [typeId, setTypeId] = useState(types[0]?.id ?? "");
+  // On a collection's page, new items start in that collection.
+  const pathname = usePathname();
+  const openCollection = collections.find(
+    ({ id }) => pathname === `/collections/${id}`,
+  );
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
 
   function close() {
@@ -57,16 +58,11 @@ export function NewItemDialog({
       >
         <DialogTrigger
           render={
-            <Button
-              className={cn(
-                "gap-2 bg-emerald-600 text-white hover:bg-emerald-700",
-                className,
-              )}
-            />
+            <Button className="w-full justify-start gap-2 bg-emerald-600 text-white hover:bg-emerald-700" />
           }
         >
           <Plus className="size-4" />
-          {label}
+          New Item
         </DialogTrigger>
         <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
@@ -75,6 +71,7 @@ export function NewItemDialog({
           <ItemForm
             typeId={typeId}
             collections={collections}
+            defaultCollectionId={openCollection?.id}
             submitLabel="Create item"
             onChange={markDirty}
             onSubmit={async (values) => {

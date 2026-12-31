@@ -12,7 +12,6 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getCollections } from "@/lib/db/collections";
 import { getCurrentUser } from "@/lib/db/user";
 
@@ -48,10 +47,7 @@ export default async function AppLayout({
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
           <SidebarTrigger className="-ml-1" />
-          {/* It loads the collections, which must not hold up the page. */}
-          <Suspense fallback={<Skeleton className="h-8 flex-1" />}>
-            <TopBar />
-          </Suspense>
+          <TopBar />
         </header>
         <ItemDrawerProvider>
           <div className="min-h-0 flex-1 overflow-y-auto p-6">{children}</div>
