@@ -18,14 +18,27 @@ const password = z
 
 export const signInSchema = z.object({ email, password });
 
+export const forgotPasswordSchema = z.object({ email });
+
+const newPassword = { password, confirmPassword: z.string() };
+
+function passwordsMatch(values: { password: string; confirmPassword: string }) {
+  return values.password === values.confirmPassword;
+}
+
+const mismatch = {
+  error: "Passwords do not match.",
+  path: ["confirmPassword"],
+};
+
+export const resetPasswordSchema = z
+  .object(newPassword)
+  .refine(passwordsMatch, mismatch);
+
 export const registerSchema = z
   .object({
     name: z.string().trim().min(1, "Enter your name."),
     email,
-    password,
-    confirmPassword: z.string(),
+    ...newPassword,
   })
-  .refine((values) => values.password === values.confirmPassword, {
-    error: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
+  .refine(passwordsMatch, mismatch);

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -51,6 +53,12 @@ export function SignInForm({ initialError }: SignInFormProps) {
         autoComplete="current-password"
         error={fieldErrors.password?.[0]}
       />
+      <Link
+        href="/forgot-password"
+        className="self-end text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
+        Forgot password?
+      </Link>
       <FormError message={formError} />
       <SubmitButton
         label="Sign in"

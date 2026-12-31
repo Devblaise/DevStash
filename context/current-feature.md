@@ -1,22 +1,24 @@
 # Current Feature
 
-**Sign-in email** — Email users through Resend each time someone signs in to their account, instead of asking them to verify their email.
+**Password reset** — Let users choose a new password through an emailed link, and add a setting that turns email and password sign-in off.
 
 ## Status
 
-Completed
+In Progress
 
 ## Goals
 
-- A "New sign-in to DevStash" email is sent after a password or GitHub sign-in, with the time, method, device and IP address.
-- Sign-in never waits for the email, and still works when sending fails.
-- Refreshing a session or a failed sign-in sends nothing.
+- "Forgot password?" on `/sign-in` leads to `/forgot-password`, which emails a link to `/reset-password`.
+- Links work once and for 1 hour. A reset signs out every device.
+- The reply is the same whether or not the email has an account.
+- `EMAIL_PASSWORD_ENABLED=false` leaves GitHub as the only way to sign in.
+- The sign-in email says what to do about a sign-in the user doesn't recognise.
 
 ## Notes
 
-- Needs `RESEND_API_KEY`. `EMAIL_FROM` must be an address on a domain verified in Resend; without it, Resend's test sender only delivers to the Resend account owner.
-- Emails are still unverified, so the message leaves out the user's name and anything else a visitor could write.
-- The in-app "Signed in" toast stays.
+- Better Auth creates and checks the tokens in the existing `Verification` table, so there is no migration.
+- Set `EMAIL_PASSWORD_ENABLED=false` on the live site until `EMAIL_FROM` uses a domain verified in Resend. Without that, reset emails only reach the Resend account owner.
+- Email verification stays off.
 
 ## History
 

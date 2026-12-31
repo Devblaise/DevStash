@@ -7,6 +7,7 @@ export interface SignInDetails {
   signedInAt: Date;
   ipAddress?: string | null;
   userAgent?: string | null;
+  resetUrl: string;
 }
 
 // Order matters: Edge and Opera also mention Chrome, and Chrome mentions Safari.
@@ -63,8 +64,11 @@ function formatTime(date: Date): string {
  */
 export async function sendSignInEmail(details: SignInDetails) {
   const intro = "Someone just signed in to the DevStash account for this email address.";
-  const advice =
-    "If this was you, there's nothing to do. If it wasn't, someone else may have access to the account.";
+  const safe = "If this was you, there's nothing to do.";
+  const isGitHub = details.method === "GitHub";
+  const warning = isGitHub
+    ? "If it wasn't, someone else may have access to your GitHub account. Change your GitHub password."
+    : "If it wasn't, reset your password. That also signs out every device.";
   const rows = [
     ["Time", formatTime(details.signedInAt)],
     ["Method", details.method],
@@ -78,12 +82,14 @@ export async function sendSignInEmail(details: SignInDetails) {
     text: [
       intro,
       rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
-      advice,
+      `${safe} ${warning}`,
+      ...(isGitHub ? [] : [details.resetUrl]),
     ].join("\n\n"),
     html: [
       `<p>${intro}</p>`,
       `<p>${rows.map(([label, value]) => `<strong>${label}:</strong> ${escapeHtml(value)}`).join("<br>")}</p>`,
-      `<p>${advice}</p>`,
+      `<p>${safe} ${warning}</p>`,
+      isGitHub ? "" : `<p><a href="${details.resetUrl}">Reset your password</a></p>`,
     ].join(""),
     idempotencyKey: `sign-in/${details.sessionId}`,
   });

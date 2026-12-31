@@ -3,10 +3,12 @@ import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterForm } from "@/components/auth/register-form";
+import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getSession } from "@/lib/db/user";
 
 export default async function RegisterPage() {
   if (await getSession()) redirect("/dashboard");
+  if (!isEmailPasswordEnabled) redirect("/sign-in");
 
   return (
     <AuthCard
