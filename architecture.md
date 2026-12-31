@@ -51,7 +51,7 @@ devstash/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx         # root layout, dark mode, fonts, metadata
-│   │   ├── page.tsx           # placeholder landing page
+│   │   ├── page.tsx           # home page (static)
 │   │   └── (app)/             # signed-in pages; not part of the URL
 │   │       ├── layout.tsx     # sidebar + header shell
 │   │       ├── dashboard/     # the dashboard (async server component)

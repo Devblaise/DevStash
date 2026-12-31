@@ -1,6 +1,6 @@
 # Current Feature
 
-**Free plan limits** — Free users can have up to 50 items and 3 collections.
+**Home page** — Replace the placeholder at `/` with a page that shows visitors what DevStash does.
 
 ## Status
 
@@ -8,14 +8,14 @@ Completed
 
 ## Goals
 
-- At the limit, creating another item or collection is blocked with a clear message.
-- Everything the user already has can still be opened, edited and deleted, even above the limit.
-- Pro users have no limits.
+- Says what DevStash is, with "Get started" and "Sign in" buttons.
+- Shows only features that work today, and the free plan with its limits.
+- Modern, crisp dark design with animation that respects reduced motion.
 
 ## Notes
 
-- The limits are in `src/lib/plan.ts`. `createWithinPlan()` enforces them on the server; anything new that creates items or collections must use it.
-- There is no way to upgrade yet, so the message only suggests deleting something. Pro is the `isPro` column on `User`.
+- Pro, AI features and file uploads are left out until they exist.
+- The text and sample items are in `src/lib/home-content.ts`. The limits come from `src/lib/plan.ts`.
 
 ## History
 
@@ -57,3 +57,4 @@ Completed
 - **2026-12-31 — Vulnerable packages (Completed)**: `npm audit` went from 38 entries, 2 of them critical, to 6 with none critical. Upgraded Prisma from 7.8.0 to 7.10.1 and `shadcn` from 4.11.0 to 4.24.1, and updated the packages they and the linter depend on. The 6 left come from `effect` and `mysql2`, used by the Prisma command line, and `postcss`, used by Tailwind during the build. Fixing the first two needs Prisma 8 according to `npm audit`; for `postcss`, npm 12 refuses to download the newer Tailwind under its default `allow-remote` setting. Build and lint pass; the main pages, creating, opening and deleting a snippet, and a second user's isolation were tested in a headless browser against a production build.
 - **2026-12-31 — Tailwind update (Completed)**: Updated `tailwindcss` and `@tailwindcss/postcss` from 4.3.1 to 4.3.5, which clears the `postcss` entries and takes `npm audit` from 6 to 4. The install needed `--allow-remote=all` for that one command, because npm 12 blocks one of Tailwind's downloads by default. The new version writes many CSS selectors differently, so the old and new stylesheets were compared in a headless browser on 15 views at desktop and phone widths: every element's computed style was the same. Hover and focus styles were not compared. Build and lint pass. The 4 entries left come from Prisma's command line.
 - **2026-12-31 — Free plan limits (Completed)**: Free users can create up to 50 items and 3 collections (`src/lib/plan.ts`); Pro users have no limits. `createWithinPlan()` in `src/lib/db/plan.ts` locks the user's row, counts and creates in one transaction, so saves sent at the same time can't pass the limit. At the limit, the "New item" and "New collection" dialogs show a message instead of the form, and a form that was already open keeps its text. Existing items and collections can still be edited and deleted, even above the limit. The top bar's button is behind `Suspense`, so the page doesn't wait for the collections. Build and lint pass; tested in a headless browser against a production build with five simultaneous saves, a Pro user, a user over the limit and phone width. Known gap: there is no way to upgrade yet.
+- **2026-12-31 — Home page (Completed)**: `/` is now a static home page with a searchable demo of sample items, the item types, the main features and the free plan (`src/components/home/`). The demo types example searches by itself until the visitor pauses it or takes over, and stops off screen (`useTypedSearches`, `useIsInView`). Sections rise into place with CSS scroll animations (the `reveal` utility in `globals.css`), so no animation library was added; with reduced motion nothing moves by itself. The sample code is highlighted on the server through `CodePreview`, which now accepts a `className`. Build and lint pass; the demo, the links, reduced motion, JavaScript switched off and widths from 320 to 1280 pixels were tested in a headless browser against a production build. Only Chromium was tested. Known gap: there is no preview image for shared links.
