@@ -11,8 +11,8 @@ links — in one searchable workspace.
 ## Status
 
 Early development. The dashboard reads from a real PostgreSQL database, and users
-sign in with GitHub or an email and password. Mutations, search and AI features are
-not implemented yet — see [Roadmap](#roadmap).
+sign in with GitHub or an email and password. They can create, edit
+and search their items; file uploads and AI features are not implemented yet — see [Roadmap](#roadmap).
 
 ## Stack
 
@@ -161,11 +161,11 @@ Built:
 - 📌 Pinned and recent items, with code previews, tags and file chips
 - 🧩 Seven item types — Snippet, Prompt, Note, Command, File, Image, Link
 - 🔐 GitHub and email sign-in, password reset and sign-in emails
+- ✍️ Creating, editing and deleting items and collections
+- 🔍 Search across titles, content, tags and types
 
 Not yet:
 
-- ✍️ Creating and editing items
-- 🔍 Full-text search
 - 📎 File uploads
 - 🤖 AI: auto-tagging, summaries, explain code, prompt optimisation
 - 💳 Billing
@@ -186,6 +186,8 @@ flowchart LR
   style B fill:#065f46,color:#fff
   style C fill:#065f46,color:#fff
   style D fill:#065f46,color:#fff
+  style E fill:#065f46,color:#fff
+  style F fill:#065f46,color:#fff
 ```
 
 Green is done. Detail lives in `context/project-overview.md`.

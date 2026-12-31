@@ -285,11 +285,10 @@ flowchart TD
 The whole dashboard — main area, sidebar and top bar — reads from the database.
 Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
 
-The sidebar's links to `/favorites`, `/recently-used`, `/items/*` and
-`/collections/*` have no pages behind them yet.
+The sidebar's links to `/favorites` and `/recently-used` have no pages behind
+them yet.
 
-Also not built yet: mutations (create/edit/delete), search, file
-uploads, AI features and billing.
+Also not built yet: file uploads, AI features and billing.
 
 ---
 

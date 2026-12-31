@@ -1,6 +1,6 @@
 # Current Feature
 
-**Security updates** — Fix the problems found by a CRUD security test before search is built.
+**Search** — Let users find their items by typing in the top bar. Full spec: `context/features/search-spec.md`.
 
 ## Status
 
@@ -8,14 +8,14 @@ Completed
 
 ## Goals
 
-- Next.js has no known security advisories.
-- Password guessing is limited per email, not only per IP address.
-- Saving the same item several times at once never fails.
+- Enter in the search box opens `/search?q=...`; `⌘K` or `Ctrl+K` moves the cursor to the box.
+- An item matches when every word is found in its title, description, content, URL, file name, language, tags or type.
+- `/search` shows the matching items, 24 per page, and they open in the existing drawer.
+- Users only ever find their own items.
 
 ## Notes
 
-- Better Auth deletes rate-limit rows whose `lastRequest` is over a minute old, so the per-email rows store when the limit ends instead.
-- Anyone can block password sign-in for an email for up to 15 minutes at a time by guessing wrong. A password reset lifts it, and GitHub sign-in is not affected.
+- No migration or new package. Uses Prisma's `contains` rather than Postgres full-text search, so `debounce` finds `useDebounce`.
 
 ## History
 
@@ -50,3 +50,4 @@ Completed
 - **2026-12-31 — Sidebar hydration error (Completed)**: Signed-in pages no longer log a React hydration error on phone-sized screens. The sidebar streams in after the page, when its provider had already switched to the phone version, which didn't match the server's desktop HTML. `useIsMobile()` now uses `useSyncExternalStore`, and `useSidebar()` calls it in each component instead of sharing the answer through the context. Reinstalling shadcn's `sidebar` would overwrite that second part. Build and lint pass; 72 page loads at phone and desktop widths gave no errors, and the item and collection tests still pass.
 - **2026-12-31 — Security updates (Completed)**: Upgraded Next.js from 16.3.8 to 16.5.3, which had 9 security advisories. Password sign-in now allows 10 attempts per email in 15 minutes (`src/lib/sign-in-limit.ts`), on top of Better Auth's limit per IP address, which could be bypassed with made-up addresses. A sign-in or password reset clears the count. `updateItem` now locks the item first, because saves sent at the same time failed when both added the same tags. Build and lint pass; CRUD, one user attacking another's data, tampered input, sessions and the new limit were tested in a headless browser against a production build. Not tested: a full GitHub sign-in after the upgrade. Known gap: `npm audit` still lists 31 vulnerable packages, including the direct dependencies `prisma` and `shadcn`.
 - **2026-12-31 — Sidebar counts (Completed)**: The sidebar shows how many items each type has, and the totals beside the "Types" and "Collections" headings. Both sections fold through a shared `CollapsibleSection`. The numbers next to each collection are its items, which looked like a mismatch with the dashboard's collection total. `getItemTypeCounts()` is now cached per request, so the sidebar and profile page share one query. Build and lint pass; tested in a headless browser at desktop and mobile widths, including that counts update after creating an item or collection.
+- **2026-12-31 — Search (Completed)**: The top bar's search box opens `/search?q=...`, which lists the user's matching items, 24 per page. Every word must be found in the title, description, content, URL, file name, language, tags or type (`getSearchFilter()` in `src/lib/db/items.ts`), using Prisma's `contains` with `%`, `_` and `\` escaped. `⌘K` on Macs and `Ctrl+K` elsewhere move the cursor to the box, except while a dialog or the drawer is open. Long text without spaces no longer overflows `EmptyState`. Corrected outdated parts of `README.md` and `architecture.md`. Build and lint pass; the spec's test list was run in a headless browser against a production build. Known gap: going Back between two searches probably leaves an open drawer open, because it only closes when the path changes; not tested.
