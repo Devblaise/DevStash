@@ -17,5 +17,7 @@ export const config = {
     "/items/:path*",
     "/collections/:path*",
     "/search/:path*",
+    "/favorites/:path*",
+    "/recently-used/:path*",
   ],
 };

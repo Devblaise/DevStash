@@ -129,27 +129,52 @@ export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   }, RUN_OPTIONS);
 }
 
+/**
+ * Changes an item but keeps its old updatedAt, which Prisma would otherwise
+ * change and so move the item to the top of Recent Items.
+ */
+async function updateWithoutTouching(
+  userId: string,
+  itemId: string,
+  data: z.output<typeof flagSchema> | { lastOpenedAt: Date },
+): Promise<ItemWithMeta> {
+  const where = { id: idSchema.parse(itemId), userId };
+  const existing = await prisma.item.findFirst({
+    where,
+    select: { updatedAt: true },
+  });
+  if (!existing) throw new ActionError(NOT_FOUND_ERROR);
+
+  const item = await prisma.item.update({
+    where,
+    data: { ...data, updatedAt: existing.updatedAt },
+    select: itemSelect,
+  });
+  return toItemWithMeta(item);
+}
+
 async function setFlag(
   itemId: string,
   flag: z.input<typeof flagSchema>,
 ): Promise<ActionResult<ItemWithMeta>> {
-  return runForUser(async (userId) => {
-    const where = { id: idSchema.parse(itemId), userId };
-    const existing = await prisma.item.findFirst({
-      where,
-      select: { updatedAt: true },
-    });
-    if (!existing) throw new ActionError(NOT_FOUND_ERROR);
+  return runForUser(
+    (userId) => updateWithoutTouching(userId, itemId, flagSchema.parse(flag)),
+    RUN_OPTIONS,
+  );
+}
 
-    // Keeps the old updatedAt, which Prisma would otherwise change and so move
-    // the item to the top of Recent Items.
-    const item = await prisma.item.update({
-      where,
-      data: { ...flagSchema.parse(flag), updatedAt: existing.updatedAt },
-      select: itemSelect,
-    });
-    return toItemWithMeta(item);
-  }, RUN_OPTIONS);
+/** Remembers when the item was opened, for the Recently Used page. */
+export async function recordItemOpened(
+  itemId: string,
+): Promise<ActionResult<null>> {
+  return runForUser(
+    async (userId) => {
+      await updateWithoutTouching(userId, itemId, { lastOpenedAt: new Date() });
+      return null;
+    },
+    // The cards must not move while the item is being read.
+    { ...RUN_OPTIONS, shouldRefresh: false },
+  );
 }
 
 export async function setItemFavorite(
