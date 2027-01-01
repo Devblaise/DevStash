@@ -18,6 +18,15 @@ Completed on `feature/ui-polish`, not merged yet
 - The page numbers are in the address, e.g. `/dashboard?recent=2&pinned=2`, so Back, refresh and bookmarks work.
 - The sidebar still lists every collection, because it scrolls.
 
+## Also on this branch: Home page, second version
+
+Takes ideas from `context/features/homepage-mockup-spec.md`.
+
+- The hero shows scattered files and tabs drifting about, an arrow, and the same things tidy in DevStash. The tiles bounce off the sides, dodge the pointer and can be paused (`useFloatingTiles`).
+- The search demo moved from the hero to its own section. Images were added to the list of types.
+- New: links to Features and Pricing, a Free and Pro comparison with a monthly/yearly switch, a closing section and a full footer.
+- Left out on purpose: company logos, "Most Popular" and a separate AI section, because Pro and the AI features don't exist yet. Pro is marked "Coming soon".
+
 ## History
 
 <!-- Keep this updated. Earliest to latest -->

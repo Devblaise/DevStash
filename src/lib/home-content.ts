@@ -6,14 +6,16 @@ export interface HomeItemType {
   name: string;
   icon: string;
   color: string;
+  isCode?: boolean;
 }
 
 export const HOME_TYPES = {
-  snippet: { id: "type_snippet", name: "Snippet", icon: "Code", color: "#3b82f6" },
-  command: { id: "type_command", name: "Command", icon: "Terminal", color: "#f97316" },
+  snippet: { id: "type_snippet", name: "Snippet", icon: "Code", color: "#3b82f6", isCode: true },
+  command: { id: "type_command", name: "Command", icon: "Terminal", color: "#f97316", isCode: true },
   prompt: { id: "type_prompt", name: "Prompt", icon: "Sparkles", color: "#8b5cf6" },
   note: { id: "type_note", name: "Note", icon: "StickyNote", color: "#fde047" },
   link: { id: "type_url", name: "Link", icon: "Link", color: "#10b981" },
+  image: { id: "type_image", name: "Image", icon: "Image", color: "#ec4899" },
 } satisfies Record<string, HomeItemType>;
 
 export interface SampleItem {
@@ -76,6 +78,52 @@ lsof -ti tcp:3000 | xargs kill`,
   },
 ];
 
+export interface StashCard {
+  type: HomeItemType;
+  title: string;
+  preview: string;
+}
+
+// The picture of the app at the top of the page.
+export const STASH_CARDS: StashCard[] = [
+  {
+    type: HOME_TYPES.command,
+    title: "Free up port 3000",
+    preview: "lsof -ti tcp:3000",
+  },
+  {
+    type: HOME_TYPES.snippet,
+    title: "useDebounce hook",
+    preview: "setTimeout(update, ms)",
+  },
+  {
+    type: HOME_TYPES.prompt,
+    title: "Strict code reviewer",
+    preview: "List bugs first, then edge cases",
+  },
+  {
+    type: HOME_TYPES.note,
+    title: "Pooled or direct?",
+    preview: "Migrations need the direct one",
+  },
+  {
+    type: HOME_TYPES.link,
+    title: "Theme variables",
+    preview: "tailwindcss.com/docs/theme",
+  },
+  {
+    type: HOME_TYPES.image,
+    title: "Checkout flow",
+    preview: "checkout-flow.png",
+  },
+];
+
+// Planned prices. Pro can't be bought yet.
+export const PRO_PRICES = {
+  monthly: { perMonth: 8, note: "Billed every month" },
+  yearly: { perMonth: 6, note: "$72 billed once a year" },
+} as const;
+
 // Typed into the demo by itself: one finds a title, one a tag, one a type.
 export const SAMPLE_SEARCHES = ["debounce", "#git", "command"];
 
@@ -110,6 +158,11 @@ export const TYPE_DESCRIPTIONS: TypeDescription[] = [
     type: HOME_TYPES.link,
     usualPlace: "Bookmarks, folder “misc”",
     description: "The page you keep looking up, with your own description.",
+  },
+  {
+    type: HOME_TYPES.image,
+    usualPlace: "Desktop, between 60 other screenshots",
+    description: "Diagrams and screenshots, with a title you can search for.",
   },
 ];
 

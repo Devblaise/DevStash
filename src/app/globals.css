@@ -167,3 +167,19 @@
     }
   }
 }
+
+@keyframes solid-on-scroll {
+  from {
+    border-color: transparent;
+    background-color: transparent;
+  }
+}
+
+/* See-through at the top of the page, solid after a little scrolling. */
+@utility solid-on-scroll {
+  @supports (animation-timeline: scroll()) {
+    animation: solid-on-scroll linear both;
+    animation-timeline: scroll();
+    animation-range: 0 6rem;
+  }
+}
