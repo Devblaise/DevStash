@@ -86,7 +86,7 @@ Full-text search across **content, tags, titles, and types**.
 - 🔍 Explain Code
 - ⚡ Prompt optimization
 
-> AI features powered by **OpenAI (`gpt-5-nano`)**.
+> AI features powered by **OpenAI (`gpt-6-luna`)**.
 
 ---
 

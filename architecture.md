@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 **Key decision:** reads happen in server components. The API
-routes are Better Auth's (`/api/auth/*`) and two for Stripe, and changes go
+routes are Better Auth's (`/api/auth/*`), two for Stripe and three for AI, and changes go
 through the Server Actions in `src/actions/`.
 `context/coding-standards.md` reserves API routes for webhooks, uploads and
 third-party integrations.
@@ -145,6 +145,7 @@ flowchart TD
 | `db/collections.ts` | `getCollections()` |
 | `db/items.ts` | `getItemPage()` (one page of any filtered list), `getItemStats()` |
 | `db/billing.ts` | `startCheckout()`, `openBillingPortal()`, `syncSubscription()` |
+| `db/ai.ts` | `getStashContext()` — the collections and tags AI suggestions choose from |
 | `db/plan.ts` | `createWithinPlan()` — enforces the free plan's limits when creating |
 
 ### Scoping to the signed-in user
@@ -291,7 +292,7 @@ flowchart TD
 The whole dashboard — main area, sidebar and top bar — reads from the database.
 Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
 
-Not built yet: uploads of files other than images, and AI features.
+Not built yet: uploads of files other than images, and AI explanations of saved code.
 
 ### Image uploads
 
@@ -322,6 +323,29 @@ Payment details are only ever entered on Stripe's own pages.
 
 A late payment (`past_due`) keeps Pro while Stripe retries it. Deleting an account
 cancels the subscription first, and doesn't go ahead if that fails.
+
+### AI help
+
+Pro users get three kinds of help in the item form. Each is a route in `src/app/api/ai/`.
+
+| Route | Does |
+| --- | --- |
+| `draft` | Writes a whole item from a short description |
+| `details` | Suggests a type, title, description, language, tags and collection, and gives one tip |
+| `improve` | Writes a better version of the content, or only makes the change in the tip |
+
+- They are routes, not Server Actions, because the browser runs actions one at a time:
+  saving would have to wait for the answer.
+- `createAiRoute()` checks the session, Pro and the input, and counts the request: 100
+  per user in 24 hours, in the `RateLimit` table.
+- `maskSecrets()` replaces what looks like a password or key before anything is sent, and
+  puts it back in the answer. It can't recognize every secret.
+- `src/lib/ai.ts` uses OpenAI, or free OpenRouter models for testing when only
+  `OPENROUTER_API_KEY` is set. The model answers in a fixed shape, which `cleanDetails()`
+  then fits to the form's limits. The service is asked not to
+  store the responses, but free models may keep them anyway.
+- Answers only change the form, with Undo. Nothing is saved until the user submits it.
+- `getAiAccess()` hides all of it when neither key is set.
 
 ---
 

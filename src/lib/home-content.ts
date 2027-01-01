@@ -171,3 +171,51 @@ export async function retry<T>(task: Task<T>, attempts = 3) {
     return retry(task, attempts - 1);
   }
 }`;
+
+// Examples for the AI section, written by hand in the shape of real answers.
+export const AI_DRAFT_EXAMPLE = {
+  request: "back up a Postgres database",
+  title: "Back up a Postgres database",
+  type: HOME_TYPES.command,
+  description:
+    "Writes a compressed file named after today's date. Restore it with pg_restore.",
+  content: `pg_dump --format=custom \\
+  --file="backup-$(date +%F).dump" \\
+  "$DATABASE_URL"`,
+  tags: ["postgres", "backup"],
+  collection: "Databases",
+};
+
+export const AI_DETAILS_EXAMPLE = {
+  content: `find . -name node_modules -type d -prune \\
+  -exec du -sh {} + | sort -rh`,
+  suggestions: [
+    { label: "Type", value: "Command" },
+    { label: "Title", value: "List node_modules folders by size" },
+    {
+      label: "Description",
+      value: "Shows the space each one takes, largest first. Deletes nothing.",
+    },
+    { label: "Collection", value: "Terminal Commands" },
+  ],
+  tags: ["node", "disk-space"],
+  tip: "Show only the ten largest folders.",
+};
+
+export const AI_IMPROVE_EXAMPLE = {
+  before: `async function getUser(id) {
+  const res = await fetch(\`/api/users/\${id}\`);
+  return res.json();
+}`,
+  after: `async function getUser(id) {
+  const res = await fetch(\`/api/users/\${id}\`, {
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!res.ok) throw new Error(\`Failed: \${res.status}\`);
+  return res.json();
+}`,
+  changes: [
+    "Stops waiting after 5 seconds.",
+    "Throws when the server answers with an error.",
+  ],
+};

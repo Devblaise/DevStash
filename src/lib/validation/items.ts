@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 export const TITLE_MAX_LENGTH = 200;
-const DESCRIPTION_MAX_LENGTH = 500;
+export const DESCRIPTION_MAX_LENGTH = 500;
 const CONTENT_MAX_LENGTH = 50_000;
-const LANGUAGE_MAX_LENGTH = 30;
+export const LANGUAGE_MAX_LENGTH = 30;
 const URL_MAX_LENGTH = 2_000;
-const TAGS_MAX_COUNT = 10;
-const TAG_MAX_LENGTH = 30;
+export const TAGS_MAX_COUNT = 10;
+export const TAG_MAX_LENGTH = 30;
 
 interface TypeFields {
   content: boolean;
@@ -76,7 +76,7 @@ const url = z
     }),
   );
 
-function normalizeTags(value: string | string[]): string[] {
+export function normalizeTags(value: string | string[]): string[] {
   const names = Array.isArray(value) ? value : value.split(",");
   const cleaned = names.map((name) =>
     name.trim().replace(/^#+/, "").trim().toLowerCase(),

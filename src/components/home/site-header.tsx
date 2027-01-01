@@ -1,5 +1,6 @@
 import { GetStartedLink, SignInLink } from "@/components/home/action-links";
 import { Brand } from "@/components/dashboard/brand";
+import { isAiEnabled } from "@/lib/ai";
 
 export function SiteHeader() {
   return (
@@ -10,6 +11,11 @@ export function SiteHeader() {
           aria-label="Main"
           className="mr-auto ml-6 flex text-sm text-muted-foreground max-md:hidden"
         >
+          {isAiEnabled() ? (
+            <a href="#ai" className="px-3 py-2 transition-colors hover:text-foreground">
+              AI
+            </a>
+          ) : null}
           <a href="#features" className="px-3 py-2 transition-colors hover:text-foreground">
             Features
           </a>

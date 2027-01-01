@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/native-select";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import type { AiAccess } from "@/lib/ai";
 import type { ItemTypeSummary } from "@/lib/db/item-types";
 import { isCreatableType } from "@/lib/validation/items";
 
@@ -30,6 +31,7 @@ interface NewItemDialogProps {
   collections: CollectionOption[];
   // The plan has no room for another item.
   isLimitReached: boolean;
+  aiAccess: AiAccess;
   // The button that opens the dialog, and what it shows.
   trigger: ReactElement;
   children: ReactNode;
@@ -39,6 +41,7 @@ export function NewItemDialog({
   itemTypes,
   collections,
   isLimitReached,
+  aiAccess,
   trigger,
   children,
 }: NewItemDialogProps) {
@@ -87,6 +90,8 @@ export function NewItemDialog({
               defaultCollectionId={openCollection?.id}
               submitLabel="Create item"
               onChange={markDirty}
+              onTypeChange={setTypeId}
+              aiAccess={aiAccess}
               uploadProgress={progress}
               onSubmit={async (values, image) => {
                 const uploaded = image ? await upload(image) : null;

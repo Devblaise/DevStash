@@ -12,7 +12,7 @@ links — in one searchable workspace.
 
 Early development. The dashboard reads from a real PostgreSQL database, and users
 sign in with GitHub or an email and password. They can create, edit
-and search their items; uploads of other files than images and AI features are not implemented yet — see [Roadmap](#roadmap).
+and search their items, and Pro users get AI help with writing them; uploads of other files than images are not implemented yet — see [Roadmap](#roadmap).
 
 ## Stack
 
@@ -95,6 +95,14 @@ STRIPE_SECRET_KEY=""
 STRIPE_WEBHOOK_SECRET=""
 STRIPE_PRICE_ID_MONTHLY=""
 STRIPE_PRICE_ID_YEARLY=""
+
+# Optional: AI help for Pro users, from platform.openai.com. Without it, AI is
+# hidden and the home page lists it as planned. Set it before building.
+# OPENAI_API_KEY=""
+# Or, for testing only: free models through openrouter.ai, used when there is no
+# OPENAI_API_KEY. They allow 50 requests a day, and may keep or learn from what
+# they are sent, so don't use this on the live site.
+# OPENROUTER_API_KEY=""
 
 # Optional: turns email and password sign-in off, leaving GitHub only. Use it on
 # the live site until EMAIL_FROM is set, or people can't reset their passwords.

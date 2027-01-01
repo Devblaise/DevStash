@@ -2,6 +2,9 @@
 
 import { useRef, useState, type ReactNode } from "react";
 
+import { AiLockedNotice } from "@/components/ai/ai-locked-notice";
+import { ContentAssistant } from "@/components/ai/content-assistant";
+import { DraftBox } from "@/components/ai/draft-box";
 import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -14,8 +17,11 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useAuthForm } from "@/hooks/use-auth-form";
+import { useItemAssistant } from "@/hooks/use-item-assistant";
+import type { AiAccess } from "@/lib/ai";
 import { getCodeLanguage, isCodeType } from "@/lib/code-language";
 import type { ItemWithMeta } from "@/lib/db/items";
+import type { ItemFields } from "@/lib/item-fields";
 import {
   getItemFormSchema,
   getTypeFields,
@@ -43,6 +49,9 @@ interface ItemFormProps {
   // How much of the image is uploaded, from 0 to 1; null when not uploading.
   uploadProgress?: number | null;
   onChange: () => void;
+  // Lets AI pick another type; left out when editing, where it is fixed.
+  onTypeChange?: (typeId: string) => void;
+  aiAccess: AiAccess;
   // Shown above the fields, e.g. the type picker.
   children?: ReactNode;
 }
@@ -56,6 +65,8 @@ export function ItemForm({
   onSubmit,
   uploadProgress = null,
   onChange,
+  onTypeChange,
+  aiAccess,
   children,
 }: ItemFormProps) {
   const { fieldErrors, formError, isPending, handleSubmit } = useAuthForm(
@@ -69,6 +80,47 @@ export function ItemForm({
   const [language, setLanguage] = useState(item?.language ?? "");
   const [image, setImage] = useState<File | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function readFields(): ItemFields {
+    const data = new FormData(formRef.current ?? undefined);
+    const read = (name: string) => String(data.get(name) ?? "");
+    return {
+      typeId,
+      content,
+      language,
+      title: read("title"),
+      description: read("description"),
+      url: read("url"),
+      tags: read("tags"),
+      collectionId: read("collectionId"),
+    };
+  }
+
+  function writeFields(changes: Partial<ItemFields>) {
+    const { typeId, content, language, ...others } = changes;
+    if (typeId !== undefined) onTypeChange?.(typeId);
+    if (content !== undefined) setContent(content);
+    if (language !== undefined) setLanguage(language);
+    for (const [name, value] of Object.entries(others)) {
+      const field = formRef.current?.elements.namedItem(name);
+      if (
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLTextAreaElement ||
+        field instanceof HTMLSelectElement
+      ) {
+        field.value = value;
+      }
+    }
+    onChange();
+  }
+
+  const assistant = useItemAssistant({
+    readFields,
+    writeFields,
+    canChangeType: onTypeChange !== undefined,
+  });
+  const canUseAi = aiAccess === "on";
 
   function chooseImage(file: File) {
     setImage(file);
@@ -85,6 +137,7 @@ export function ItemForm({
   // and back keeps what was typed. The schema ignores them.
   return (
     <form
+      ref={formRef}
       method="post"
       noValidate
       onSubmit={handleSubmit}
@@ -92,6 +145,14 @@ export function ItemForm({
       className="flex min-w-0 flex-col gap-4"
     >
       {children}
+      {canUseAi && !item ? (
+        <DraftBox
+          typeId={typeId}
+          assistant={assistant}
+          isDisabled={isPending}
+        />
+      ) : null}
+      {aiAccess === "locked" && !item ? <AiLockedNotice /> : null}
       {fields.image ? (
         <ImageField
           file={image}
@@ -149,7 +210,7 @@ export function ItemForm({
           <TextareaField
             name="content"
             label="Content"
-            defaultValue={content}
+            value={content}
             onChange={(event) => setContent(event.target.value)}
             className="max-h-80 min-h-40 font-mono"
             spellCheck={false}
@@ -170,6 +231,16 @@ export function ItemForm({
           error={fieldErrors.language?.[0]}
         />
       </div>
+      {canUseAi && (fields.content || fields.url) ? (
+        <ContentAssistant
+          typeId={typeId}
+          content={content}
+          language={language}
+          collections={collections}
+          assistant={assistant}
+          isDisabled={isPending}
+        />
+      ) : null}
       <FormField
         name="tags"
         label="Tags (optional)"

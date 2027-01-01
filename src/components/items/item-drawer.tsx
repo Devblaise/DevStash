@@ -22,10 +22,12 @@ import {
 } from "@/components/ui/sheet";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import type { AiAccess } from "@/lib/ai";
 import type { ItemWithMeta } from "@/lib/db/items";
 
 interface ItemDrawerProps {
   collections: CollectionOption[];
+  aiAccess: AiAccess;
 }
 
 function ItemDrawerHeader({ item }: { item: ItemWithMeta }) {
@@ -55,7 +57,7 @@ function ItemDrawerHeader({ item }: { item: ItemWithMeta }) {
   );
 }
 
-export function ItemDrawer({ collections }: ItemDrawerProps) {
+export function ItemDrawer({ collections, aiAccess }: ItemDrawerProps) {
   const { item, isOpen, replaceItem, closeDrawer } = useItemDrawer();
   const [isEditing, setIsEditing] = useState(false);
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
@@ -93,6 +95,7 @@ export function ItemDrawer({ collections }: ItemDrawerProps) {
                 item={item}
                 submitLabel="Save changes"
                 onChange={markDirty}
+                aiAccess={aiAccess}
                 uploadProgress={progress}
                 onSubmit={async (values, image) => {
                   const uploaded = image ? await upload(image, item.id) : null;

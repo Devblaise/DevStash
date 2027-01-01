@@ -1,6 +1,7 @@
 import { ProPrice } from "@/components/billing/pro-price";
 import { FreePlan } from "@/components/home/free-plan";
 import { PlanCard } from "@/components/home/plan-card";
+import { isAiEnabled } from "@/lib/ai";
 
 const PRO_FEATURES = [
   "Unlimited items and collections",
@@ -8,14 +9,22 @@ const PRO_FEATURES = [
   "Cancel whenever you like",
 ];
 
+const AI_FEATURE =
+  "AI that writes items from a description, suggests titles and tags, and improves content";
+
 // Not built yet, so they are never listed as part of what people pay for.
 const PLANNED_FEATURES = [
-  "AI tags, summaries, code explanations and better prompts",
+  "AI explanations of saved code",
   "File uploads and your own item types",
   "Export everything as JSON or ZIP",
 ];
 
 export function Pricing() {
+  // The page is static, so this is decided when the site is built.
+  const hasAi = isAiEnabled();
+  const features = hasAi ? [AI_FEATURE, ...PRO_FEATURES] : PRO_FEATURES;
+  const planned = hasAi ? PLANNED_FEATURES : [AI_FEATURE, ...PLANNED_FEATURES];
+
   return (
     <section id="pricing" className="scroll-mt-16 border-t border-border">
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
@@ -27,7 +36,7 @@ export function Pricing() {
           <PlanCard
             name="Pro"
             price={<ProPrice />}
-            features={PRO_FEATURES}
+            features={features}
             className="bg-linear-to-b from-emerald-500/10 to-transparent ring-emerald-500/40"
           >
             <div className="flex flex-col gap-4 text-sm text-muted-foreground">
@@ -36,7 +45,7 @@ export function Pricing() {
                   Planned for later, not included yet
                 </p>
                 <ul className="mt-2 list-disc pl-5">
-                  {PLANNED_FEATURES.map((text) => (
+                  {planned.map((text) => (
                     <li key={text}>{text}</li>
                   ))}
                 </ul>

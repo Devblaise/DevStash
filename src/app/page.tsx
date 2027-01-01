@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AiSection } from "@/components/home/ai-section";
 import { Closing } from "@/components/home/closing";
 import { FeatureGrid } from "@/components/home/feature-grid";
 import { Hero } from "@/components/home/hero";
@@ -8,6 +9,7 @@ import { SearchSection } from "@/components/home/search-section";
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import { TypeList } from "@/components/home/type-list";
+import { isAiEnabled } from "@/lib/ai";
 
 const TITLE = "DevStash: snippets, commands and prompts in one place";
 const DESCRIPTION =
@@ -27,6 +29,7 @@ export default function HomePage() {
         <Hero />
         <SearchSection />
         <TypeList />
+        {isAiEnabled() ? <AiSection /> : null}
         <FeatureGrid />
         <Pricing />
         <Closing />
