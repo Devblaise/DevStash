@@ -41,7 +41,7 @@ export async function getCurrentUserId(): Promise<string> {
 
 /**
  * Whether the current user can sign in with a password. How they signed up
- * doesn't say, because a GitHub user can add one through a reset link.
+ * doesn't say, because a GitHub or Google user can add one through a reset link.
  */
 export async function hasPassword(): Promise<boolean> {
   const userId = await getCurrentUserId();

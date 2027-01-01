@@ -70,7 +70,7 @@ One search across **titles, descriptions, content, links, file names, languages,
 ### D) Authentication
 
 - Email + Password
-- GitHub OAuth
+- GitHub and Google OAuth
 - Password reset and sign-in emails
 
 ### E) Additional Features
@@ -155,7 +155,7 @@ graph TD
 flowchart LR
   User --> Login["Login Page"]
   Login --> Auth["Better Auth"]
-  Auth --> Providers{"Email / GitHub"}
+  Auth --> Providers{"Email / GitHub / Google"}
   Providers --> Session["Database session"]
   Session --> App["App Access"]
 ```

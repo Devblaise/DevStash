@@ -2,10 +2,12 @@ import "server-only";
 
 import { sendEmail } from "@/lib/email";
 
+export type SignInMethod = "Email and password" | "GitHub" | "Google";
+
 export interface SignInDetails {
   sessionId: string;
   email: string;
-  method: string;
+  method: SignInMethod;
   signedInAt: Date;
   ipAddress?: string | null;
   userAgent?: string | null;
@@ -67,13 +69,14 @@ function formatTime(date: Date): string {
 export async function sendSignInEmail(details: SignInDetails) {
   const intro = "Someone just signed in to the DevStash account for this email address.";
   const safe = "If this was you, there's nothing to do.";
-  const isGitHub = details.method === "GitHub";
-  const warning = isGitHub
-    ? "If it wasn't, someone else may have access to your GitHub account. Change your GitHub password."
-    : "If it wasn't, reset your password. That also signs out every device.";
+  const { method } = details;
+  const hasPassword = method === "Email and password";
+  const warning = hasPassword
+    ? "If it wasn't, reset your password. That also signs out every device."
+    : `If it wasn't, someone else may have access to your ${method} account. Change your ${method} password.`;
   const rows = [
     ["Time", formatTime(details.signedInAt)],
-    ["Method", details.method],
+    ["Method", method],
     ["Device", describeDevice(details.userAgent ?? "")],
     ["IP address", details.ipAddress || "Unknown"],
   ];
@@ -85,13 +88,13 @@ export async function sendSignInEmail(details: SignInDetails) {
       intro,
       rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
       `${safe} ${warning}`,
-      ...(isGitHub ? [] : [details.resetUrl]),
+      ...(hasPassword ? [details.resetUrl] : []),
     ].join("\n\n"),
     html: [
       `<p>${intro}</p>`,
       `<p>${rows.map(([label, value]) => `<strong>${label}:</strong> ${escapeHtml(value)}`).join("<br>")}</p>`,
       `<p>${safe} ${warning}</p>`,
-      isGitHub ? "" : `<p><a href="${details.resetUrl}">Reset your password</a></p>`,
+      hasPassword ? `<p><a href="${details.resetUrl}">Reset your password</a></p>` : "",
     ].join(""),
     idempotencyKey: `sign-in/${details.sessionId}`,
   });

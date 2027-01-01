@@ -12,7 +12,7 @@ import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { signInSchema } from "@/lib/validation/auth";
 
 interface SignInFormProps {
-  // Shown until the next submit, e.g. after a failed GitHub sign-in.
+  // Shown until the next submit, e.g. after a failed Google sign-in.
   initialError: string | null;
 }
 

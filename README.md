@@ -20,8 +20,8 @@ one searchable workspace.
 - ⭐ **Favorites, pinned items and recently used** items
 - 🤖 **AI help** (Pro): write an item from a short description, suggest its details, or
   improve its content. Nothing is saved until you submit the form
-- 🔐 **Accounts**: GitHub or email and password, password reset, an email at every
-  sign-in, and account deletion
+- 🔐 **Accounts**: GitHub, Google or email and password, password reset, an email at
+  every sign-in, and account deletion
 - 💳 **Free and Pro plans**, paid by month or year through Stripe
 - 📱 **Dark interface** that works on phones and computers
 
@@ -98,6 +98,7 @@ The rest is only needed for the features that use it:
 
 | Service | Without it |
 | --- | --- |
+| [Google sign-in](#sign-in-with-google-optional) | The Google button is hidden |
 | Neon Object Storage | Images can't be uploaded |
 | [Resend](https://resend.com) | No sign-in or password reset emails |
 | [Stripe](https://stripe.com) | Nobody can upgrade to Pro |
@@ -130,6 +131,9 @@ BETTER_AUTH_SECRET=""
 BETTER_AUTH_URL="http://localhost:3000"
 GITHUB_CLIENT_ID=""
 GITHUB_CLIENT_SECRET=""
+# Optional: shows "Continue with Google". Both are needed.
+# GOOGLE_CLIENT_ID=""
+# GOOGLE_CLIENT_SECRET=""
 
 # Image storage, from Connect > Storage in the Neon Console. Each Neon branch has
 # its own keys, and needs a private bucket called "devstash-uploads".
@@ -157,7 +161,7 @@ STRIPE_PRICE_ID_YEARLY=""
 # they are sent, so don't use this on the live site.
 # OPENROUTER_API_KEY=""
 
-# Optional: turns email and password sign-in off, leaving GitHub only. Use it on
+# Optional: turns email and password sign-in off, leaving GitHub and Google. Use it on
 # the live site until EMAIL_FROM is set, or people can't reset their passwords.
 # EMAIL_PASSWORD_ENABLED="false"
 ```
@@ -171,6 +175,17 @@ The two database URLs are different on purpose:
   pooling.
 - **`sslmode=verify-full`** rather than `require`, so certificates are actually
   verified. In `pg` v9, plain `require` will stop verifying them.
+
+#### Sign-in with Google (optional)
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/auth/overview), create or
+   choose a project, and set up the consent screen with the audience "External".
+2. Under "Clients", create an OAuth client of the type "Web application".
+3. Add `http://localhost:3000/api/auth/callback/google` as an authorized redirect URI.
+4. Copy the client ID and secret to `.env`, and restart the dev server.
+
+While the app's publishing status is "Testing", only the test users you list under
+"Audience" are sure to get in.
 
 ### 3. Create the schema and seed data
 
@@ -225,7 +240,9 @@ and may keep what they are sent.
    building, because the home page is made during the build.
 2. Run `npm run db:deploy` before the new version starts.
 3. Create a GitHub OAuth app with the callback URL
-   `https://YOUR-DOMAIN/api/auth/callback/github`.
+   `https://YOUR-DOMAIN/api/auth/callback/github`. For Google, create a separate client
+   with `https://YOUR-DOMAIN/api/auth/callback/google`, and publish the app under
+   "Audience".
 4. Create a private bucket called `devstash-uploads` on the live Neon branch, and let it
    accept browser uploads only from your domain.
 5. Verify your domain in Resend and set `EMAIL_FROM`. Until then, set

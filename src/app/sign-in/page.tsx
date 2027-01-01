@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
 import { FormError } from "@/components/auth/form-error";
 import { FormNotice } from "@/components/auth/form-notice";
-import { GitHubSignInButton } from "@/components/auth/github-sign-in-button";
 import { OrDivider } from "@/components/auth/or-divider";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { SocialSignIn } from "@/components/auth/social-sign-in";
 import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getOAuthErrorMessage } from "@/lib/auth-errors";
 import { getSession } from "@/lib/db/user";
@@ -50,7 +50,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         </FormNotice>
       ) : null}
       {isEmailPasswordEnabled ? null : <FormError message={initialError} />}
-      <GitHubSignInButton />
+      <SocialSignIn />
       {isEmailPasswordEnabled ? (
         <>
           <OrDivider />

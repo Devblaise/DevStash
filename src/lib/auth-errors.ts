@@ -33,10 +33,10 @@ export function getAuthErrorMessage({ status, code }: AuthError): string {
   return GENERIC_AUTH_ERROR;
 }
 
-/** Message for the `?error=` code Better Auth adds after a failed GitHub sign-in. */
+/** Message for the `?error=` code Better Auth adds after a failed GitHub or Google sign-in. */
 export function getOAuthErrorMessage(code: string): string {
   if (code === "account_not_linked") {
-    return "You already have an account with this email. Sign in with your password.";
+    return "You already have an account with this email. Sign in the way you did before.";
   }
   return GENERIC_AUTH_ERROR;
 }
