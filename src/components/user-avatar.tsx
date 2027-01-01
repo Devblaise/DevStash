@@ -8,7 +8,7 @@ interface UserAvatarProps {
   className?: string;
 }
 
-// The GitHub picture when there is one, otherwise initials.
+// The GitHub or Google picture when there is one, otherwise initials.
 export function UserAvatar({ name, email, image, className }: UserAvatarProps) {
   return (
     <Avatar className={className}>

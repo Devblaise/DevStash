@@ -9,7 +9,7 @@ import { after } from "next/server";
 import { requireEnv } from "@/lib/env";
 import { sendPasswordResetEmail } from "@/lib/password-reset-email";
 import { prisma } from "@/lib/prisma";
-import { sendSignInEmail } from "@/lib/sign-in-email";
+import { sendSignInEmail, type SignInMethod } from "@/lib/sign-in-email";
 import { clearSignInAttempts, countSignInAttempt } from "@/lib/sign-in-limit";
 import { deleteUserFiles } from "@/lib/storage";
 import { endBilling } from "@/lib/stripe";
@@ -19,12 +19,18 @@ import { endBilling } from "@/lib/stripe";
 export const isEmailPasswordEnabled =
   process.env.EMAIL_PASSWORD_ENABLED !== "false";
 
+// Optional, so the app also runs without a Google project.
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+export const isGoogleEnabled = Boolean(googleClientId && googleClientSecret);
+
 // Better Auth also reports a new session when it only refreshes one, so the
 // email is limited to the endpoints that sign someone in.
-const SIGN_IN_METHODS: Record<string, string> = {
-  "/sign-in/email": "Email and password",
-  "/callback/:id": "GitHub",
-};
+function getSignInMethod(path: string, provider: unknown): SignInMethod | null {
+  if (path === "/sign-in/email") return "Email and password";
+  if (path !== "/callback/:id") return null;
+  return provider === "google" ? "Google" : "GitHub";
+}
 
 const beforeAuth = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== "/sign-in/email") return;
@@ -48,7 +54,7 @@ const afterAuth = createAuthMiddleware(async (ctx) => {
     return ctx.json({ success: true });
   }
 
-  const method = SIGN_IN_METHODS[ctx.path];
+  const method = getSignInMethod(ctx.path, ctx.params?.id);
   const signIn = ctx.context.newSession;
   if (!method || !signIn) return;
 
@@ -115,8 +121,18 @@ export const auth = betterAuth({
       clientId: requireEnv("GITHUB_CLIENT_ID"),
       clientSecret: requireEnv("GITHUB_CLIENT_SECRET"),
     },
+    ...(googleClientId && googleClientSecret
+      ? {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+            // Many people have several Google accounts, so always ask which.
+            prompt: "select_account" as const,
+          },
+        }
+      : {}),
   },
-  // Where failed GitHub sign-ins go when their own error address is unknown,
+  // Where failed GitHub and Google sign-ins go when their own error address is unknown,
   // e.g. after the attempt has expired.
   onAPIError: { errorURL: "/sign-in" },
   // Deleting an account needs a sign-in from the last 10 minutes, so an unlocked

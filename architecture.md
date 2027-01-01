@@ -355,18 +355,22 @@ flowchart TD
 
 ### Sign-in
 
-Better Auth (`src/lib/auth.ts`) handles GitHub, and email and password. Sessions are
-stored in the database.
+Better Auth (`src/lib/auth.ts`) handles GitHub, Google, and email and password.
+Sessions are stored in the database. Google is off, and its button hidden, until both
+`GOOGLE_...` settings are set.
 
 - **Rate limits:** Better Auth limits requests per IP address. `sign-in-limit.ts` adds 10
   attempts per email in 15 minutes, because an attacker can change their IP address.
 - **No hints:** signing up or asking for a reset gives the same answer whether or not the
   email has an account.
+- **Same email, two providers:** GitHub and Google open the same account when both have
+  confirmed the email. A password account isn't joined this way, because its email was
+  never confirmed: someone else could have registered it first.
 - **Password reset:** links work once, for 1 hour, and a reset signs out every device.
 - **Emails** are sent through Resend after the response (`after()`), so nobody waits for
   them. A failed email is logged and never blocks sign-in.
 - **Deleting an account** needs a sign-in from the last 10 minutes.
-- `EMAIL_PASSWORD_ENABLED="false"` leaves only GitHub.
+- `EMAIL_PASSWORD_ENABLED="false"` leaves only GitHub and Google.
 
 `next.config.ts` adds security headers; for example, other sites can't show DevStash in a
 frame.
