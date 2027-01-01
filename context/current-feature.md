@@ -4,7 +4,7 @@
 
 ## Status
 
-Completed on `feature/ai-suggestions`. Not tried with a real model yet, because there is no API key.
+Completed on `feature/ai-suggestions`.
 
 ## Goals
 
@@ -18,12 +18,13 @@ Completed on `feature/ai-suggestions`. Not tried with a real model yet, because 
 - How it works is under "AI help" in `architecture.md`.
 - Suggested tags and collections prefer the ones the user already has.
 - The model is `gpt-6-luna`: OpenAI shut down `gpt-5-nano` in December 2026 and names this as its replacement.
-- For testing without an OpenAI key, `OPENROUTER_API_KEY` uses free models through OpenRouter. They allow 50 requests a day and may keep what they are sent, so they are not for the live site.
+- For testing without an OpenAI key, `OPENROUTER_API_KEY` uses free models through OpenRouter. They have a daily limit (50 requests, or 1,000 after buying 10 credits) and one per minute, and may keep what they are sent, so they are not for the live site.
 - Free users see a short notice about Pro. Without an API key, AI is hidden and the home page lists it as planned.
 - What looks like a password or key is hidden before text is sent, but not every secret can be recognized.
 - Links are described from their address only; the page isn't opened. Images get no suggestions.
 - Tested in a headless browser against a production build, with a stand-in for OpenAI: all three kinds of help, undo, editing, refusals and errors, the daily limit, a free user and phone width.
-- Not tested: the quality and speed of real answers.
+- Also tried with real free models through OpenRouter: the answers were good, but most took 8 to 19 seconds, and requests fail when too many are sent within a minute.
+- Not tested: OpenAI itself.
 
 ## History
 

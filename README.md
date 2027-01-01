@@ -100,7 +100,7 @@ STRIPE_PRICE_ID_YEARLY=""
 # hidden and the home page lists it as planned. Set it before building.
 # OPENAI_API_KEY=""
 # Or, for testing only: free models through openrouter.ai, used when there is no
-# OPENAI_API_KEY. They allow 50 requests a day, and may keep or learn from what
+# OPENAI_API_KEY. They have a daily limit, and may keep or learn from what
 # they are sent, so don't use this on the live site.
 # OPENROUTER_API_KEY=""
 

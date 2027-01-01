@@ -201,9 +201,14 @@ export async function improveContent(
       BASE_INSTRUCTIONS,
       `Improve the content for someone who will reuse it. ${IMPROVE_GOALS[typeId]}`,
       goal ? `Only make the change described in "goal".` : "",
-      `Answer with the complete new content, without Markdown code fences around it, and with "changes": at most 4 sentences of at most 15 words on what changed and why. If nothing needs to change, return the content as it is and an empty list.`,
+      `Answer with the complete new content, without Markdown code fences around it, and with "changes": at most 4 sentences of at most 15 words on what changed in the content and why. Leave out what stayed the same, and never mention the input's other fields. If nothing needs to change, return the content as it is and an empty list.`,
     ].join("\n\n"),
-    input: { content: masked.text, language, goal: maskSecrets(goal).text },
+    // Empty ones are left out, or the model may comment on them.
+    input: {
+      content: masked.text,
+      language: language || undefined,
+      goal: maskSecrets(goal).text || undefined,
+    },
     maxOutputTokens: 8_000,
     signal,
   });
