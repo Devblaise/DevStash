@@ -7,34 +7,47 @@ codebase, not the roadmap — see `context/project-overview.md` for the wider pl
 
 ## 1. System overview
 
-DevStash is a single Next.js application. There is no separate API service: server
-components query PostgreSQL directly through Prisma, and the rendered HTML is sent
-to the browser.
+DevStash is a single Next.js application, without a separate API service. Pages read the
+database in server components, and changes go through Server Actions.
 
 ```mermaid
 flowchart LR
   Browser["Browser"]
   subgraph Next["Next.js 16 (App Router)"]
-    RSC["Server Components<br/>src/app/**"]
-    DB["Query modules<br/>src/lib/db/*"]
-    Client["Client Components<br/>sidebar, collapsible"]
+    Proxy["src/proxy.ts<br/>early redirect"]
+    RSC["Server components<br/>src/app"]
+    Actions["Server Actions<br/>src/actions"]
+    Routes["API routes<br/>src/app/api"]
+    Lib["src/lib and src/lib/db"]
   end
-  Prisma["Prisma Client 7<br/>+ @prisma/adapter-pg"]
   Neon[("Neon PostgreSQL")]
+  Files[("Neon Object Storage")]
+  Stripe["Stripe"]
+  AI["OpenAI"]
+  Resend["Resend"]
 
-  Browser -->|HTTP request| RSC
-  RSC --> DB
-  DB --> Prisma
-  Prisma -->|pooled connection| Neon
-  RSC -->|HTML + RSC payload| Browser
-  Client -.->|hydrates| Browser
+  Browser -->|signed-in pages| Proxy --> RSC
+  Browser -->|changes| Actions
+  Browser -->|sign-in, AI| Routes
+  Stripe -->|webhook| Routes
+  RSC --> Lib
+  Actions --> Lib
+  Routes --> Lib
+  Lib -->|Prisma 7| Neon
+  Lib --> Files
+  Lib --> Stripe
+  Lib --> AI
+  Lib --> Resend
+  Browser -->|images, with links that expire| Files
 ```
 
-**Key decision:** reads happen in server components. The API
-routes are Better Auth's (`/api/auth/*`), two for Stripe and three for AI, and changes go
-through the Server Actions in `src/actions/`.
-`context/coding-standards.md` reserves API routes for webhooks, uploads and
-third-party integrations.
+| Kind of work | Where | Why |
+| --- | --- | --- |
+| Reading data | Server components | No extra request, and no data code in the browser |
+| Changing data | `src/actions/` | Checks the user, then refreshes the page's data |
+| Sign-in | `/api/auth/*` | Better Auth's own routes, so its rate limits apply |
+| AI | `/api/ai/*` | Can be canceled, and doesn't hold up saving |
+| Stripe | `/api/stripe/webhook`, `/api/billing/return` | Called by Stripe, or on the way back from it |
 
 ---
 
@@ -47,31 +60,49 @@ devstash/
 │   ├── migrations/            # committed SQL migrations
 │   ├── seed-data.ts           # typed demo dataset
 │   └── seed.ts                # idempotent seeding logic
-├── scripts/
-│   └── test-db.ts             # standalone connectivity check (npm run db:test)
+├── scripts/test-db.ts         # connectivity check (npm run db:test)
 ├── assets/fonts/              # Geist, for the preview image
 ├── src/
+│   ├── proxy.ts               # redirects visitors without a session cookie
 │   ├── app/
-│   │   ├── layout.tsx         # root layout, dark mode, fonts, metadata
 │   │   ├── page.tsx           # home page (static)
 │   │   ├── opengraph-image.tsx # preview image for shared links
-│   │   └── (app)/             # signed-in pages; not part of the URL
-│   │       ├── layout.tsx     # sidebar + header shell
-│   │       ├── dashboard/     # the dashboard (async server component)
-│   │       └── profile/       # account details, password, deletion
+│   │   ├── sign-in/ register/ forgot-password/ reset-password/
+│   │   ├── (app)/             # signed-in pages; not part of the URL
+│   │   └── api/               # auth, ai, stripe and billing routes
+│   ├── actions/               # items, collections, images, billing
 │   ├── components/
-│   │   ├── dashboard/         # feature components
+│   │   ├── ai/ auth/ billing/ code/ collections/
+│   │   ├── dashboard/ home/ items/ profile/
 │   │   └── ui/                # shadcn/ui primitives
-│   ├── hooks/
+│   ├── hooks/                 # client-side logic shared by components
 │   ├── lib/
-│   │   ├── db/                # query modules — the only place Prisma is used
-│   │   ├── prisma.ts          # Prisma client singleton
-│   │   ├── format.ts          # display helpers
-│   │   └── mock-data.ts       # legacy UI scaffolding (no longer used)
+│   │   ├── db/                # database queries
+│   │   ├── validation/        # Zod schemas shared by forms and the server
+│   │   ├── auth.ts            # Better Auth config
+│   │   ├── ai.ts stripe.ts storage.ts email.ts # one per outside service
+│   │   ├── plan.ts            # free plan limits and prices
+│   │   └── prisma.ts          # Prisma client singleton
+│   ├── types/actions.ts       # the result every action returns
 │   └── generated/prisma/      # generated client — gitignored
 ├── prisma.config.ts           # Prisma 7 config (schema, migrations, seed, datasource)
-└── context/                   # project context docs for AI-assisted work
+└── context/                   # project docs, feature specs and history
 ```
+
+### Pages
+
+| Path | Shows |
+| --- | --- |
+| `/` | Home page, for everyone |
+| `/sign-in`, `/register` | Sign-in and sign-up forms |
+| `/forgot-password`, `/reset-password` | Password reset |
+| `/dashboard` | Totals, pinned items, recent items and recent collections |
+| `/items/[type]` | Every item of one type, e.g. `/items/snippets` |
+| `/collections/[id]` | One collection's items |
+| `/favorites` | Favorite collections and items |
+| `/recently-used` | Items the user opened, last opened first |
+| `/search?q=...` | Search results |
+| `/profile` | Account details, plan, usage, password and account deletion |
 
 ---
 
@@ -91,6 +122,9 @@ erDiagram
   Tag        ||--o{ ItemTag    : labels
 ```
 
+Two more tables stand alone: `Verification` holds password reset tokens, and `RateLimit`
+holds counters for sign-in and AI.
+
 Notable rules encoded in `prisma/schema.prisma`:
 
 | Rule | Detail |
@@ -100,6 +134,12 @@ Notable rules encoded in `prisma/schema.prisma`:
 | Restricted | An `ItemType` cannot be deleted while items reference it. |
 | System types | The 7 built-in types (Snippet, Prompt, Note, Command, File, Image, Link) have `isSystem: true` and `userId: null`, so they are shared by every user. |
 | Uniqueness | `Tag` and `Collection` names are unique **per user**, not globally. |
+| Storage names | `Item.fileKey` and `thumbnailKey` are names in object storage, not addresses. |
+| Two dates | `updatedAt` changes when an item is edited, `lastOpenedAt` when it is opened. Opening, pinning or favoriting keeps `updatedAt`, so the item doesn't move in Recent Items. |
+| Billing | `isPro` and the `subscription...` columns are copies of what Stripe says. |
+
+The File type exists in the database and the sidebar, but users can't create one yet.
+Nobody can create their own types yet either, though the schema allows it.
 
 ### Two different "type" concepts
 
@@ -114,39 +154,19 @@ A recurring source of confusion, so it is worth stating plainly:
 
 ## 4. The database layer
 
-Everything that touches Prisma lives in `src/lib/db/`. Components never import the
-Prisma client directly.
+Queries for pages live in `src/lib/db/`, and the writes for items and collections in
+`src/actions/`. Prisma is also used by Better Auth (`src/lib/auth.ts`) and the two
+counters (`sign-in-limit.ts`, `ai-limit.ts`). Components never import the client.
 
-```mermaid
-flowchart TD
-  Page["dashboard/page.tsx"] --> Collections["db/collections.ts"]
-  Page --> Items["db/items.ts"]
-  Shell["AppSidebar"] --> Collections
-  Shell --> Items
-  Shell --> Types["db/item-types.ts"]
-  Shell --> User["db/user.ts"]
-  TopBar["TopBar"] --> User
-  TopBar --> Collections
-  Collections --> Types
-  Collections --> User
-  Types --> User
-  Types --> Client
-  Items --> User
-  Collections --> Client["lib/prisma.ts"]
-  Items --> Client
-  User --> Client
-  Client --> Neon[("Neon")]
-```
-
-| Module | Exports |
+| Module | Main exports |
 | --- | --- |
-| `db/user.ts` | `getCurrentUser()`, `getCurrentUserId()` |
+| `db/user.ts` | `getSession()`, `getCurrentUser()`, `getCurrentUserId()`, `hasPassword()` |
 | `db/item-types.ts` | `getItemTypes()` |
-| `db/collections.ts` | `getCollections()` |
-| `db/items.ts` | `getItemPage()` (one page of any filtered list), `getItemStats()` |
-| `db/billing.ts` | `startCheckout()`, `openBillingPortal()`, `syncSubscription()` |
+| `db/collections.ts` | `getCollections()`, `getCollection()` |
+| `db/items.ts` | `getItemPage()` (one page of any filtered list), `getSearchFilter()`, `getItemStats()`, `getItemTypeCounts()` |
+| `db/plan.ts` | `createWithinPlan()`, `requireStorageSpace()`, `lockUser()` |
+| `db/billing.ts` | `startCheckout()`, `openBillingPortal()`, `syncSubscription()`, `getBillingDetails()` |
 | `db/ai.ts` | `getStashContext()` — the collections and tags AI suggestions choose from |
-| `db/plan.ts` | `createWithinPlan()` — enforces the free plan's limits when creating |
 
 ### Scoping to the signed-in user
 
@@ -157,9 +177,9 @@ live on `Account`, not `User`. These modules import `server-only`, so the build 
 if a client component ever imports one.
 
 The layout and page both need the user, collections and item totals, so
-`getCurrentUser()`, `getItemTypes()`, `getCollections()` and `getItemStats()` are
-wrapped in React's `cache()`: each runs once per request however many components
-call it.
+`getCurrentUser()`, `getItemTypes()`, `getItemTypeCounts()`, `getCollections()` and
+`getItemStats()` are wrapped in React's `cache()`: each runs once per request however
+many components call it.
 
 ### Query design
 
@@ -172,6 +192,32 @@ call it.
 - **Derived, not stored.** There is no `itemCount` column; the accent colour is
   computed from the most-used `ItemType` (ties broken by count, then name, so the
   colour is stable between renders).
+- **Pages.** Lists show 12 entries per page and dashboard sections 6
+  (`src/lib/pagination.ts`). A page past the end shows the last one.
+- **Search** needs every word to be found in at least one field. It uses `contains`, not
+  a full-text index.
+
+### Changing data
+
+```mermaid
+sequenceDiagram
+  participant F as Form
+  participant A as Server Action
+  participant R as runForUser()
+  participant N as Neon
+
+  F->>A: values
+  A->>R: work(userId)
+  R->>R: getCurrentUser(), or redirect to /sign-in
+  R->>R: validate with Zod
+  R->>N: change only rows with this userId
+  R-->>F: { success, data, error } and fresh page data
+```
+
+- The form and the server use the same Zod schemas from `src/lib/validation/`.
+- Another user's item gives the same "no longer exists" message as a missing one.
+- `createWithinPlan()` locks the user's row, counts, then creates, all in one
+  transaction. Requests sent at the same time can't pass the free plan's limits.
 
 ---
 
@@ -185,20 +231,21 @@ sequenceDiagram
   participant N as Neon
 
   B->>P: GET /dashboard
-  P->>D: Promise.all(collections, stats, pinned, recent)
+  P->>D: Promise.all(user, collections, stats, pinned, recent)
   D->>N: SQL (parallel)
   N-->>D: rows
   D-->>P: typed view models
   P-->>B: HTML + RSC payload
 ```
 
-- `/dashboard` is rendered per request because it reads the session. Check the build
-  output: `ƒ` means dynamic, `○` means static.
-- The dashboard layout awaits only the session, so redirects happen before anything is
+- The signed-in pages are rendered per request because they read the session. The home
+  page is static. In the build output, `ƒ` means dynamic and `○` means static.
+- The `(app)` layout awaits only the session, so redirects happen before anything is
   sent. The sidebar (`<Suspense>`) and page (`loading.tsx`) then stream in.
-- The four dashboard queries run concurrently in a single `Promise.all`.
-- Client components are the exception, not the rule — only the sidebar
-  primitives and the collapsible group need `"use client"` (they use hooks and browser APIs).
+- The dashboard's queries run concurrently in a single `Promise.all`.
+- Client components are for interaction: forms, dialogs, the item drawer, the code editor
+  and the home page demos.
+- `error.tsx`, `global-error.tsx` and `not-found.tsx` handle failures and missing pages.
 
 ---
 
@@ -208,22 +255,24 @@ Neon exposes two endpoints, and they are used for different things.
 
 ```mermaid
 flowchart LR
-  subgraph App["Application runtime"]
+  subgraph App["App and scripts"]
     Runtime["src/lib/prisma.ts"]
+    Scripts["seed / db:test"]
   end
   subgraph CLI["Prisma CLI"]
-    Migrate["migrate / studio / seed"]
+    Migrate["migrate / studio"]
   end
   Pooled[("Neon pooled endpoint<br/>*-pooler host")]
   Direct[("Neon direct endpoint")]
 
   Runtime -->|DATABASE_URL| Pooled
+  Scripts -->|DATABASE_URL| Pooled
   Migrate -->|DIRECT_URL| Direct
 ```
 
 | Variable | Endpoint | Used by | Why |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | pooled (`-pooler`) | app runtime | Serverless functions exhaust direct connections. |
+| `DATABASE_URL` | pooled (`-pooler`) | app runtime, seed, `db:test` | Serverless functions exhaust direct connections. |
 | `DIRECT_URL` | direct | Prisma CLI, migrations | Transaction pooling breaks migration statements. |
 
 Both use `sslmode=verify-full`, which pins the current strict behaviour —
@@ -232,6 +281,10 @@ but do not verify", so being explicit avoids silently weakening TLS later.
 
 `.env` is **not committed**. `prisma.config.ts` loads it via `dotenv/config`;
 Prisma 7 no longer reads `.env` automatically.
+
+The [README](./README.md#2-configure-environment) lists every other setting. The
+storage, Stripe and AI clients are created on first use, so the app builds without
+their keys.
 
 ### Migration workflow
 
@@ -254,7 +307,9 @@ fresh clone would otherwise have no types.
 clears and recreates that user's collections, tags and items. Re-running never
 duplicates rows or orphans renamed ones. The dataset lives separately in
 `prisma/seed-data.ts` and uses relative `daysAgo` timestamps so "Recent Items"
-never goes stale.
+never goes stale. It refuses to run in production, and the demo user has no password, so
+nobody can sign in as it. The built-in item types also come from a migration, so a
+database works without the seed.
 
 ---
 
@@ -262,17 +317,26 @@ never goes stale.
 
 ```mermaid
 flowchart TD
-  Root["app/layout.tsx<br/>dark, fonts, metadata"] --> DL["(app)/layout.tsx"]
-  DL --> SB["AppSidebar (async server)"]
-  DL --> TB["TopBar"]
-  DL --> Page["dashboard/page.tsx"]
-  Page --> Stat["StatCard ×4"]
-  Page --> Coll["CollectionCard ×N"]
-  Page --> Item["ItemCard ×N"]
-  Coll --> TI["TypeIcon"]
-  Item --> TI
+  Root["app/layout.tsx<br/>dark, fonts, metadata"] --> Home["page.tsx<br/>home page"]
+  Root --> Auth["sign-in, register, ...<br/>AuthCard"]
+  Root --> DL["(app)/layout.tsx"]
+  DL --> SB["AppSidebar"]
+  DL --> TB["TopBar<br/>search, new buttons, user menu"]
+  DL --> Page["page.tsx"]
+  DL --> Drawer["ItemDrawer<br/>view, edit, delete"]
+  Page --> Coll["CollectionCard"]
+  Page --> Item["ItemCard"]
+  Item -->|opens| Drawer
+  SB --> New["NewItemDialog"]
+  New --> Form["ItemForm<br/>code editor, image field, AI help"]
+  Drawer --> Form
 ```
 
+- **The item drawer lives in the layout** (`ItemDrawerProvider`), because its card can
+  disappear while it is open, e.g. after unpinning.
+- **Code** is edited in CodeMirror 6, which loads only when needed; a plain text box is
+  used until then. Cards highlight their code on the server (`CodePreview`), with the same
+  highlighter, so they need no extra download.
 - **Tailwind CSS v4**, configured in CSS via `@theme` in `src/app/globals.css`.
   There is deliberately **no `tailwind.config.ts`** — that is v3 syntax.
 - **shadcn/ui** on the `base-nova` style, built on Base UI (`@base-ui/react`).
@@ -287,12 +351,30 @@ flowchart TD
 
 ---
 
-## 8. Current state
+## 8. Features in detail
 
-The whole dashboard — main area, sidebar and top bar — reads from the database.
-Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
+### Sign-in
 
-Not built yet: uploads of files other than images, and AI explanations of saved code.
+Better Auth (`src/lib/auth.ts`) handles GitHub, and email and password. Sessions are
+stored in the database.
+
+- **Rate limits:** Better Auth limits requests per IP address. `sign-in-limit.ts` adds 10
+  attempts per email in 15 minutes, because an attacker can change their IP address.
+- **No hints:** signing up or asking for a reset gives the same answer whether or not the
+  email has an account.
+- **Password reset:** links work once, for 1 hour, and a reset signs out every device.
+- **Emails** are sent through Resend after the response (`after()`), so nobody waits for
+  them. A failed email is logged and never blocks sign-in.
+- **Deleting an account** needs a sign-in from the last 10 minutes.
+- `EMAIL_PASSWORD_ENABLED="false"` leaves only GitHub.
+
+`next.config.ts` adds security headers; for example, other sites can't show DevStash in a
+frame.
+
+### Plans
+
+`src/lib/plan.ts` holds the limits: 50 items and 3 collections on Free, and 50 MB of
+images for everyone. Someone over a limit can still open, edit and delete everything.
 
 ### Image uploads
 
@@ -302,7 +384,7 @@ Images are in Neon Object Storage, in a private bucket (`src/lib/storage.ts`).
 2. It sends both files straight to storage, under `pending/<user>/`.
 3. `createItem()` copies them to `files/<user>/`, then checks the copies' type and
    size, and creates the item. The copies are checked, not the originals, because
-   the upload links still work for a while.
+   the upload links still work for a while. It also checks that the user has room.
 
 `toItemWithMeta()` turns the stored names into links that expire. A link stays the
 same all day, so browsers can reuse the image. Deleting an item or account also
@@ -347,14 +429,21 @@ Pro users get three kinds of help in the item form. Each is a route in `src/app/
 - Answers only change the form, with Undo. Nothing is saved until the user submits it.
 - `getAiAccess()` hides all of it when neither key is set.
 
+### Not built yet
+
+Uploads of files other than images, AI explanations of saved code, custom item types,
+import, export and automated tests. `src/lib/mock-data.ts` is unused and kept for
+reference.
+
 ---
 
 ## 9. Conventions
 
 - Server components by default; `"use client"` only for interactivity.
-- Query modules under `src/lib/db/` are the only consumers of Prisma. This nests one
-  level deeper than the `src/lib/[utility].ts` convention, intentionally, to keep
-  queries separate from general utilities.
+- Queries live under `src/lib/db/`, one level deeper than the `src/lib/[utility].ts`
+  convention, to keep them separate from general utilities.
+- Every query and change is limited to the signed-in user's `userId`.
+- Modules with secrets or database access import `server-only`.
 - Explicit interfaces for view models; no `any`.
 - Migrations are committed; `.env` and `src/generated/` are not.
 
