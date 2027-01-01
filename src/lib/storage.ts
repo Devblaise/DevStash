@@ -10,6 +10,8 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
+import { requireEnv } from "@/lib/env";
+
 const BUCKET = "devstash-uploads";
 const UPLOAD_LINK_SECONDS = 10 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -20,12 +22,6 @@ export const getPendingPrefix = (userId: string) => `pending/${userId}/`;
 export const getFilesPrefix = (userId: string) => `files/${userId}/`;
 
 let client: S3Client | undefined;
-
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set — check your .env file.`);
-  return value;
-}
 
 // Created on first use, so the app builds without the storage settings.
 function getClient(): S3Client {

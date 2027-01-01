@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import {
   DialogClose,
@@ -20,6 +22,18 @@ export function PlanLimitNotice({ resource }: PlanLimitNoticeProps) {
       </DialogDescription>
       <DialogFooter>
         <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+        <DialogClose
+          nativeButton={false}
+          render={
+            <Button
+              variant="brand"
+              nativeButton={false}
+              render={<Link href="/profile#plan" />}
+            />
+          }
+        >
+          Upgrade to Pro
+        </DialogClose>
       </DialogFooter>
     </>
   );

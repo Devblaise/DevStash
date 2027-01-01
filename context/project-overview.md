@@ -137,8 +137,11 @@ model User {
   emailVerified        Boolean  @default(false)
   image                String?
   isPro                Boolean  @default(false)
-  stripeCustomerId     String?
-  stripeSubscriptionId String?
+  stripeCustomerId     String?  @unique
+  stripeSubscriptionId String?  @unique
+  subscriptionStatus   String?
+  subscriptionRenewsAt DateTime?
+  subscriptionEndsAt   DateTime?
 
   items                Item[]
   itemTypes            ItemType[]

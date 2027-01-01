@@ -1,10 +1,15 @@
+import { ProPrice } from "@/components/billing/pro-price";
 import { FreePlan } from "@/components/home/free-plan";
 import { PlanCard } from "@/components/home/plan-card";
-import { ProPrice } from "@/components/home/pro-price";
-import { Badge } from "@/components/ui/badge";
 
 const PRO_FEATURES = [
   "Unlimited items and collections",
+  "Everything in Free",
+  "Cancel whenever you like",
+];
+
+// Not built yet, so they are never listed as part of what people pay for.
+const PLANNED_FEATURES = [
   "AI tags, summaries, code explanations and better prompts",
   "File uploads and your own item types",
   "Export everything as JSON or ZIP",
@@ -21,14 +26,23 @@ export function Pricing() {
           <FreePlan />
           <PlanCard
             name="Pro"
-            label={<Badge variant="secondary">Coming soon</Badge>}
             price={<ProPrice />}
             features={PRO_FEATURES}
             className="bg-linear-to-b from-emerald-500/10 to-transparent ring-emerald-500/40"
           >
-            <p className="text-muted-foreground">
-              Pro isn&apos;t on sale yet. You can start on Free today.
-            </p>
+            <div className="flex flex-col gap-4 text-sm text-muted-foreground">
+              <div>
+                <p className="font-medium text-foreground">
+                  Planned for later, not included yet
+                </p>
+                <ul className="mt-2 list-disc pl-5">
+                  {PLANNED_FEATURES.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              </div>
+              <p>Start on Free, then upgrade from your profile.</p>
+            </div>
           </PlanCard>
         </div>
       </div>

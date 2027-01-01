@@ -5,8 +5,6 @@ import { cn } from "@/lib/utils";
 
 interface PlanCardProps {
   name: string;
-  // Next to the name, such as a badge.
-  label?: ReactNode;
   price: ReactNode;
   features: string[];
   className?: string;
@@ -16,7 +14,6 @@ interface PlanCardProps {
 
 export function PlanCard({
   name,
-  label,
   price,
   features,
   className,
@@ -29,10 +26,7 @@ export function PlanCard({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-xl font-medium">{name}</h3>
-        {label}
-      </div>
+      <h3 className="text-xl font-medium">{name}</h3>
       {price}
       <ul className="flex flex-col gap-3 text-muted-foreground">
         {features.map((text) => (

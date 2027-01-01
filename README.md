@@ -89,6 +89,13 @@ AWS_SECRET_ACCESS_KEY=""
 RESEND_API_KEY=""
 # EMAIL_FROM="DevStash <security@yourdomain.com>"
 
+# Payments. Use a sandbox's keys locally. The webhook secret comes from
+# `npm run stripe:listen`, or for the live site from its endpoint in Stripe.
+STRIPE_SECRET_KEY=""
+STRIPE_WEBHOOK_SECRET=""
+STRIPE_PRICE_ID_MONTHLY=""
+STRIPE_PRICE_ID_YEARLY=""
+
 # Optional: turns email and password sign-in off, leaving GitHub only. Use it on
 # the live site until EMAIL_FROM is set, or people can't reset their passwords.
 # EMAIL_PASSWORD_ENABLED="false"
@@ -122,6 +129,28 @@ npm run dev
 
 Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard).
 
+### 5. Payments
+
+With the [Stripe CLI](https://docs.stripe.com/stripe-cli) installed, run this beside
+the dev server, so renewals and cancellations reach your computer:
+
+```bash
+npm run stripe:listen
+```
+
+It uses the key in `.env`, not the account the CLI is signed in to. It prints the
+`STRIPE_WEBHOOK_SECRET`. Pay with card `4242 4242 4242 4242`, any future date and any CVC.
+
+For the live site:
+
+1. Run `npm run db:deploy`.
+2. In Stripe, create a live product with both prices, and a secret key that can only
+   write Customers, Checkout Sessions, Subscriptions and the customer portal.
+3. Add a webhook endpoint for `https://YOUR-DOMAIN/api/stripe/webhook` with the events
+   in `src/app/api/stripe/webhook/route.ts`, and set the four `STRIPE_...` settings.
+4. In Stripe's settings, save the customer portal, cancel subscriptions once all
+   payment retries fail or a payment is disputed, and turn on emails for failed payments.
+
 ---
 
 ## Scripts
@@ -137,6 +166,7 @@ Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard).
 | `npm run db:generate` | Regenerate the Prisma client |
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run db:test` | Connectivity check with row counts |
+| `npm run stripe:listen` | Forward Stripe events to the dev server |
 
 > **Migrations only.** Never `prisma db push` — we keep a dev branch and a
 > production branch in Neon, and every schema change ships as a committed migration.
@@ -171,12 +201,12 @@ Built:
 - ✍️ Creating, editing and deleting items and collections
 - 🖼️ Image uploads: choose, drop or paste, with small versions on the cards
 - 🔍 Search across titles, content, tags and types
+- 💳 Free and Pro plans, paid through Stripe
 
 Not yet:
 
 - 📎 Uploads of other files
 - 🤖 AI: auto-tagging, summaries, explain code, prompt optimisation
-- 💳 Billing
 
 ## Roadmap
 
@@ -196,6 +226,7 @@ flowchart LR
   style D fill:#065f46,color:#fff
   style E fill:#065f46,color:#fff
   style F fill:#065f46,color:#fff
+  style H fill:#065f46,color:#fff
 ```
 
 Green is done. Detail lives in `context/project-overview.md`.

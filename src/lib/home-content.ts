@@ -118,12 +118,6 @@ export const STASH_CARDS: StashCard[] = [
   },
 ];
 
-// Planned prices. Pro can't be bought yet.
-export const PRO_PRICES = {
-  monthly: { perMonth: 8, note: "Billed every month" },
-  yearly: { perMonth: 6, note: "$72 billed once a year" },
-} as const;
-
 // Typed into the demo by itself: one finds a title, one a tag, one a type.
 export const SAMPLE_SEARCHES = ["debounce", "#git", "command"];
 

@@ -15,7 +15,7 @@ export function FreePlan() {
       name="Free"
       price={
         <div>
-          <p className="text-5xl font-semibold tracking-tighter">$0</p>
+          <p className="text-5xl font-semibold tracking-tighter">€0</p>
           <p className="mt-2 text-sm text-muted-foreground">
             No payment details needed
           </p>

@@ -6,17 +6,13 @@ import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 
+import { requireEnv } from "@/lib/env";
 import { sendPasswordResetEmail } from "@/lib/password-reset-email";
 import { prisma } from "@/lib/prisma";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 import { clearSignInAttempts, countSignInAttempt } from "@/lib/sign-in-limit";
 import { deleteUserFiles } from "@/lib/storage";
-
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set — check your .env file.`);
-  return value;
-}
+import { endBilling } from "@/lib/stripe";
 
 // On unless EMAIL_PASSWORD_ENABLED is "false". Turn it off where reset emails
 // can't be delivered yet, so nobody creates a password they can't recover.
@@ -72,6 +68,25 @@ const afterAuth = createAuthMiddleware(async (ctx) => {
   );
 });
 
+// Stops the deletion when it fails: without an account, nobody could cancel the
+// subscription, and Stripe would keep charging for it.
+async function endUserBilling(userId: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { stripeCustomerId: true },
+  });
+  if (!user?.stripeCustomerId) return;
+  try {
+    await endBilling(user.stripeCustomerId);
+  } catch (error) {
+    console.error("Subscription not canceled, so account not deleted:", error);
+    throw new APIError("BAD_GATEWAY", {
+      code: "SUBSCRIPTION_NOT_CANCELED",
+      message: "The subscription could not be canceled.",
+    });
+  }
+}
+
 // BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment by
 // Better Auth itself.
 export const auth = betterAuth({
@@ -112,6 +127,7 @@ export const auth = betterAuth({
     // cascading deletes.
     deleteUser: {
       enabled: true,
+      beforeDelete: (user) => endUserBilling(user.id),
       // The database can't delete the files in storage.
       afterDelete: async (user) => after(() => deleteUserFiles(user.id)),
     },

@@ -15,11 +15,11 @@ export function PlanUsage({ counts }: PlanUsageProps) {
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">Free plan</span>
         <Link
-          href="/#pricing"
+          href="/profile#plan"
           className="flex items-center gap-1.5 rounded-sm text-emerald-500 outline-none hover:text-emerald-400 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Sparkles className="size-3.5" />
-          About Pro
+          Upgrade
         </Link>
       </div>
       {(["items", "collections"] as const).map((resource) => {
