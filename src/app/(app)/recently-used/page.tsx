@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
-import { PageLinks } from "@/components/items/page-links";
+import { PageLinks } from "@/components/page-links";
 import { getItemPage } from "@/lib/db/items";
 import { pageSchema } from "@/lib/validation/page";
 
@@ -19,7 +19,7 @@ export default async function RecentlyUsedPage({
   const { items, total, page, pageCount } = await getItemPage(
     { lastOpenedAt: { not: null } },
     pageSchema.parse(query.page),
-    "lastOpenedAt",
+    { sortBy: "lastOpenedAt" },
   );
 
   return (

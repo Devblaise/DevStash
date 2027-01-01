@@ -1,20 +1,22 @@
 # Current Feature
 
-**Preview image** — Links to DevStash show a picture when they are shared.
+**Pagination** — Long lists are split into pages everywhere in the main area.
 
 ## Status
 
-Completed
+Completed on `feature/ui-polish`, not merged yet
 
 ## Goals
 
-- A 1200 × 630 image with the name, the home page's headline and a sample command.
-- Works for the home, sign-in and register pages.
+- Dashboard: Recent Collections, Pinned Items and Recent Items each have their own pages, 6 per page.
+- Favorites: collections have their own pages, 6 per page, next to those of the items.
+- Type, collection, Favorites, Recently Used and search pages show 12 items per page instead of 24.
 
 ## Notes
 
-- The image is made during the build by `src/app/opengraph-image.tsx`.
-- `BETTER_AUTH_URL` must be the site's real address during the build, or the image's link is wrong. If it isn't set, Next.js uses the address Vercel provides.
+- Cards are in rows of 2 or 3, so 6 and 12 fill every row. Both sizes are in `src/lib/pagination.ts`.
+- The page numbers are in the address, e.g. `/dashboard?recent=2&pinned=2`, so Back, refresh and bookmarks work.
+- The sidebar still lists every collection, because it scrolls.
 
 ## History
 

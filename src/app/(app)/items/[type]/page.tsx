@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
-import { PageLinks } from "@/components/items/page-links";
+import { PageLinks } from "@/components/page-links";
 import { getItemTypes } from "@/lib/db/item-types";
 import { getItemPage } from "@/lib/db/items";
 import { getTypeSlug } from "@/lib/item-type-slug";

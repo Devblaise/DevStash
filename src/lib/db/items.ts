@@ -6,11 +6,9 @@ import { getItemTypes, type ItemTypeSummary } from "@/lib/db/item-types";
 import { getCurrentUserId } from "@/lib/db/user";
 import type { Prisma } from "@/generated/prisma/client";
 import { getTypeSlug } from "@/lib/item-type-slug";
+import { getPageInfo, LIST_PAGE_SIZE, type PageInfo } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import { getDownloadUrl, getViewUrl } from "@/lib/storage";
-
-const RECENT_ITEMS_LIMIT = 10;
-const ITEMS_PER_PAGE = 24;
 
 export interface ItemWithMeta {
   id: string;
@@ -99,31 +97,6 @@ export async function toItemWithMeta({
   };
 }
 
-/** Pinned items for the current user, most recently updated first. */
-export async function getPinnedItems(): Promise<ItemWithMeta[]> {
-  const userId = await getCurrentUserId();
-  const rows = await prisma.item.findMany({
-    where: { userId, isPinned: true },
-    select: itemSelect,
-    orderBy: { updatedAt: "desc" },
-  });
-  return Promise.all(rows.map(toItemWithMeta));
-}
-
-/** The most recently updated items for the current user. */
-export async function getRecentItems(
-  limit: number = RECENT_ITEMS_LIMIT,
-): Promise<ItemWithMeta[]> {
-  const userId = await getCurrentUserId();
-  const rows = await prisma.item.findMany({
-    where: { userId },
-    select: itemSelect,
-    orderBy: { updatedAt: "desc" },
-    take: limit,
-  });
-  return Promise.all(rows.map(toItemWithMeta));
-}
-
 function containsText(text: string) {
   // Prisma leaves LIKE's special characters as they are, so "_" would match
   // every item.
@@ -166,41 +139,41 @@ export async function getSearchFilter(words: string[]): Promise<Prisma.ItemWhere
   return { AND: words.map((word) => matchWord(word, types)) };
 }
 
-export interface ItemPage {
+export interface ItemPage extends PageInfo {
   items: ItemWithMeta[];
-  total: number;
-  page: number;
-  pageCount: number;
+}
+
+interface ItemPageOptions {
+  sortBy?: "updatedAt" | "lastOpenedAt";
+  pageSize?: number;
 }
 
 /**
  * One page of the current user's items that match the filter, the latest date
- * first. A page past the end gives the last one, e.g. after its only item is
- * deleted.
+ * first.
  */
 export async function getItemPage(
   filter: Prisma.ItemWhereInput,
   requestedPage: number,
-  sortBy: "updatedAt" | "lastOpenedAt" = "updatedAt",
+  { sortBy = "updatedAt", pageSize = LIST_PAGE_SIZE }: ItemPageOptions = {},
 ): Promise<ItemPage> {
   const userId = await getCurrentUserId();
   // userId comes last, so no filter can replace it.
   const where = { ...filter, userId };
 
   const total = await prisma.item.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
-  const page = Math.min(requestedPage, pageCount);
+  const info = getPageInfo(total, requestedPage, pageSize);
 
   const rows = await prisma.item.findMany({
     where,
     select: itemSelect,
     // The id keeps the order stable between pages.
     orderBy: [{ [sortBy]: "desc" }, { id: "asc" }],
-    skip: (page - 1) * ITEMS_PER_PAGE,
-    take: ITEMS_PER_PAGE,
+    skip: (info.page - 1) * pageSize,
+    take: pageSize,
   });
   const items = await Promise.all(rows.map(toItemWithMeta));
-  return { items, total, page, pageCount };
+  return { items, ...info };
 }
 
 export interface ItemStats {

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import SearchLoading from "@/app/(app)/search/loading";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
-import { PageLinks } from "@/components/items/page-links";
+import { PageLinks } from "@/components/page-links";
 import { getItemPage, getSearchFilter } from "@/lib/db/items";
 import { pageSchema } from "@/lib/validation/page";
 import { getSearchWords, searchSchema } from "@/lib/validation/search";
@@ -51,7 +51,7 @@ async function SearchResults({ search, requestedPage }: SearchResultsProps) {
         path="/search"
         page={page}
         pageCount={pageCount}
-        search={search}
+        params={{ q: search }}
       />
     </div>
   );

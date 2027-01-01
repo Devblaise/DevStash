@@ -165,7 +165,7 @@ Built:
 
 - 🌙 Dark-mode dashboard with a collapsible, mobile-aware sidebar
 - 🗂️ Collections with real item counts and an accent colour derived from their dominant type
-- 📌 Pinned and recent items, with code previews, tags and file chips
+- 📌 Pinned and recent items in pages, with code previews, tags and file chips
 - 🧩 Seven item types — Snippet, Prompt, Note, Command, File, Image, Link
 - 🔐 GitHub and email sign-in, password reset and sign-in emails
 - ✍️ Creating, editing and deleting items and collections

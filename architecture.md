@@ -143,7 +143,7 @@ flowchart TD
 | `db/user.ts` | `getCurrentUser()`, `getCurrentUserId()` |
 | `db/item-types.ts` | `getItemTypes()` |
 | `db/collections.ts` | `getCollections()` |
-| `db/items.ts` | `getPinnedItems()`, `getRecentItems(limit = 10)`, `getItemStats()` |
+| `db/items.ts` | `getItemPage()` (one page of any filtered list), `getItemStats()` |
 | `db/plan.ts` | `createWithinPlan()` — enforces the free plan's limits when creating |
 
 ### Scoping to the signed-in user
