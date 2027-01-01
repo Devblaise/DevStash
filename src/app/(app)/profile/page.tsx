@@ -50,7 +50,7 @@ export default async function ProfilePage() {
       </Card>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">Usage</h2>
+        <h2 className="text-sm font-semibold">Usage</h2>
         <div className="grid grid-cols-2 gap-4">
           <StatCard label="Items" value={itemStats.total} icon={Boxes} />
           <StatCard
@@ -81,7 +81,7 @@ export default async function ProfilePage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">Account</h2>
+        <h2 className="text-sm font-semibold">Account</h2>
         <Card>
           <CardContent className="flex flex-col gap-6">
             {userHasPassword && isEmailPasswordEnabled ? (

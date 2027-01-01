@@ -27,6 +27,15 @@ Takes ideas from `context/features/homepage-mockup-spec.md`.
 - New: links to Features and Pricing, a Free and Pro comparison with a monthly/yearly switch, a closing section and a full footer.
 - Left out on purpose: company logos, "Most Popular" and a separate AI section, because Pro and the AI features don't exist yet. Pro is marked "Coming soon".
 
+## Also on this branch: Sign-in and dashboard design
+
+- Signed-out pages show the form beside a picture of the app. GitHub comes first, also on `/register`. Passwords can be shown, and the length is stated up front.
+- The sidebar marks the current page and shows how much of the free plan is used, in place of an "Upgrade" button that did nothing.
+- The dashboard starts with pinned, then recent items, then collections. The totals take one line, and a new user sees a welcome instead of zeros.
+- Removed the Filters and grid/list buttons, which never worked, and the breadcrumb.
+- One green button per screen area: the `brand` button variant, dark on green because white on green was too faint (3.65:1). On phones the top bar has "New item"; "New Collection" is in the sidebar.
+- Card previews no longer cut a line of text in half, and tags line up at the bottom.
+
 ## History
 
 <!-- Keep this updated. Earliest to latest -->

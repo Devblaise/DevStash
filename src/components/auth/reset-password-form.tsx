@@ -1,12 +1,12 @@
 "use client";
 
 import { FormError } from "@/components/auth/form-error";
-import { FormField } from "@/components/auth/form-field";
+import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { useAuthForm } from "@/hooks/use-auth-form";
 import { authClient } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
-import { resetPasswordSchema } from "@/lib/validation/auth";
+import { PASSWORD_HINT, resetPasswordSchema } from "@/lib/validation/auth";
 
 interface ResetPasswordFormProps {
   token: string;
@@ -36,17 +36,16 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       onSubmit={handleSubmit}
       className="flex flex-col gap-4"
     >
-      <FormField
+      <PasswordField
         name="password"
         label="New password"
-        type="password"
         autoComplete="new-password"
+        hint={PASSWORD_HINT}
         error={fieldErrors.password?.[0]}
       />
-      <FormField
+      <PasswordField
         name="confirmPassword"
         label="Confirm new password"
-        type="password"
         autoComplete="new-password"
         error={fieldErrors.confirmPassword?.[0]}
       />

@@ -5,20 +5,9 @@ import { Suspense } from "react";
 import { UserMenu } from "@/components/auth/user-menu";
 import { NewCollectionDialog } from "@/components/collections/new-collection-dialog";
 import { SearchForm } from "@/components/dashboard/search-form";
+import { NewItemButton } from "@/components/items/new-item-button";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/db/user";
-
-const NEW_COLLECTION_CLASS =
-  "gap-2 bg-emerald-600 text-white hover:bg-emerald-700";
-
-const newCollectionLabel = (
-  <>
-    <Plus className="size-4" />
-    <span>
-      <span className="max-sm:hidden">New </span>Collection
-    </span>
-  </>
-);
 
 export async function TopBar() {
   const [user, requestHeaders] = await Promise.all([
@@ -31,24 +20,39 @@ export async function TopBar() {
     <div className="flex flex-1 items-center gap-3">
       <SearchForm isMac={isMac} />
       <div className="ml-auto flex items-center gap-3">
-        <Suspense
-          fallback={
-            <Button disabled className={NEW_COLLECTION_CLASS}>
-              {newCollectionLabel}
-            </Button>
-          }
-        >
-          <NewCollectionDialog
-            trigger={
-              <Button
-                aria-label="New Collection"
-                className={NEW_COLLECTION_CLASS}
-              />
+        {/* On phones the sidebar's own button is hidden behind the menu. */}
+        <div className="md:hidden">
+          <Suspense
+            fallback={
+              <Button variant="brand" size="icon-lg" aria-label="New item" disabled>
+                <Plus />
+              </Button>
             }
           >
-            {newCollectionLabel}
-          </NewCollectionDialog>
-        </Suspense>
+            <NewItemButton
+              trigger={
+                <Button variant="brand" size="icon-lg" aria-label="New item" />
+              }
+            >
+              <Plus />
+            </NewItemButton>
+          </Suspense>
+        </div>
+        <div className="max-md:hidden">
+          <Suspense
+            fallback={
+              <Button variant="outline" disabled>
+                <Plus />
+                New Collection
+              </Button>
+            }
+          >
+            <NewCollectionDialog trigger={<Button variant="outline" />}>
+              <Plus />
+              New Collection
+            </NewCollectionDialog>
+          </Suspense>
+        </div>
         <UserMenu
           name={user.name}
           email={user.email}

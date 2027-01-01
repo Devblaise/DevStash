@@ -1,7 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface SubmitButtonProps {
   label: string;
@@ -20,12 +19,9 @@ export function SubmitButton({
     <Button
       type="submit"
       size="lg"
-      variant={isDestructive ? "destructive" : "default"}
+      variant={isDestructive ? "destructive" : "brand"}
       disabled={isPending}
-      className={cn(
-        "w-full",
-        !isDestructive && "bg-emerald-600 text-white hover:bg-emerald-700",
-      )}
+      className="w-full"
     >
       {isPending ? <LoaderCircle className="size-4 animate-spin" /> : null}
       {isPending ? pendingLabel : label}

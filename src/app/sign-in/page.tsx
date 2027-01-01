@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { FormError } from "@/components/auth/form-error";
+import { FormNotice } from "@/components/auth/form-notice";
 import { GitHubSignInButton } from "@/components/auth/github-sign-in-button";
+import { OrDivider } from "@/components/auth/or-divider";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getOAuthErrorMessage } from "@/lib/auth-errors";
@@ -32,32 +34,29 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   return (
     <AuthCard title="Sign in" description="Welcome back to DevStash.">
       {registered ? (
-        <p role="status" className="text-center text-sm text-emerald-500">
+        <FormNotice>
           Your account is ready. If you already had one, sign in with your
           existing password.
-        </p>
+        </FormNotice>
       ) : null}
       {reset ? (
-        <p role="status" className="text-center text-sm text-emerald-500">
+        <FormNotice>
           Your password was changed. Sign in with your new one.
-        </p>
+        </FormNotice>
       ) : null}
       {deleted ? (
-        <p role="status" className="text-center text-sm text-emerald-500">
+        <FormNotice>
           Your account was deleted.
-        </p>
+        </FormNotice>
       ) : null}
+      {isEmailPasswordEnabled ? null : <FormError message={initialError} />}
+      <GitHubSignInButton />
       {isEmailPasswordEnabled ? (
         <>
+          <OrDivider />
           <SignInForm initialError={initialError} />
-          <div className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-            or
-          </div>
         </>
-      ) : (
-        <FormError message={initialError} />
-      )}
-      <GitHubSignInButton />
+      ) : null}
       {isEmailPasswordEnabled ? (
         <p className="text-center text-sm text-muted-foreground">
           New to DevStash?{" "}

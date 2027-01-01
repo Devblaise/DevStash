@@ -56,7 +56,9 @@ export async function CodePreview({
   return (
     <pre
       className={cn(
-        "max-h-28 overflow-hidden rounded-md bg-(--code-background) p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap",
+        // The borders are the space above and below. Padding would show part of
+        // the next line.
+        "max-h-26 overflow-hidden rounded-md border-y-12 border-(--code-background) bg-(--code-background) px-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap",
         preClassName,
       )}
     >

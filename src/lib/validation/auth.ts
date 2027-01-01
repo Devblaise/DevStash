@@ -4,6 +4,8 @@ import { z } from "zod";
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 
+export const PASSWORD_HINT = `At least ${PASSWORD_MIN_LENGTH} characters.`;
+
 const email = z.email("Enter a valid email address.");
 const password = z
   .string()

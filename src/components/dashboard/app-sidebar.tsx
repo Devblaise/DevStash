@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import {
   Boxes,
   ChevronRight,
   Clock,
   Folder,
   Plus,
-  Sparkles,
   Star,
 } from "lucide-react";
 
 import { UserMenu } from "@/components/auth/user-menu";
 import { NewCollectionDialog } from "@/components/collections/new-collection-dialog";
 import { Brand } from "@/components/dashboard/brand";
+import { PlanUsage } from "@/components/dashboard/plan-usage";
+import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { TypeIcon } from "@/components/dashboard/type-icon";
-import { NewItemDialog } from "@/components/items/new-item-dialog";
+import { NewItemButton } from "@/components/items/new-item-button";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -32,14 +32,12 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
-  SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { getCollections } from "@/lib/db/collections";
 import { getItemStats, getItemTypeCounts } from "@/lib/db/items";
 import { getCurrentUser } from "@/lib/db/user";
 import { getTypeSlug } from "@/lib/item-type-slug";
-import { isPlanLimitReached } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
 interface CollapsibleSectionProps {
@@ -106,15 +104,12 @@ export async function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <NewItemDialog
-              itemTypes={itemTypes}
-              collections={collections.map(({ id, name }) => ({ id, name }))}
-              isLimitReached={isPlanLimitReached(
-                user.isPro,
-                "items",
-                itemStats.total,
-              )}
-            />
+            <NewItemButton
+              trigger={<Button variant="brand" className="w-full" />}
+            >
+              <Plus />
+              New Item
+            </NewItemButton>
           </SidebarGroupContent>
         </SidebarGroup>
 
@@ -123,12 +118,12 @@ export async function AppSidebar() {
             <SidebarMenu>
               {mainNav.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton render={<Link href={item.href} />}>
+                  <SidebarLink href={item.href}>
                     <item.icon />
                     <span>{item.title}</span>
-                  </SidebarMenuButton>
+                  </SidebarLink>
                   {item.badge ? (
-                    <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>
+                    <SidebarMenuBadge className="text-muted-foreground">{item.badge}</SidebarMenuBadge>
                   ) : null}
                 </SidebarMenuItem>
               ))}
@@ -139,11 +134,11 @@ export async function AppSidebar() {
         <CollapsibleSection title="Types" count={itemTypes.length}>
           {itemTypes.map((type) => (
             <SidebarMenuItem key={type.id}>
-              <SidebarMenuButton render={<Link href={`/items/${getTypeSlug(type.name)}`} />}>
+              <SidebarLink href={`/items/${getTypeSlug(type.name)}`}>
                 <TypeIcon name={type.icon ?? ""} color={type.color ?? undefined} />
                 <span>{type.name}</span>
-              </SidebarMenuButton>
-              <SidebarMenuBadge>{type.count}</SidebarMenuBadge>
+              </SidebarLink>
+              <SidebarMenuBadge className="text-muted-foreground">{type.count}</SidebarMenuBadge>
             </SidebarMenuItem>
           ))}
         </CollapsibleSection>
@@ -161,7 +156,7 @@ export async function AppSidebar() {
         >
           {collections.map((collection) => (
             <SidebarMenuItem key={collection.id}>
-              <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
+              <SidebarLink href={`/collections/${collection.id}`}>
                 <Folder
                   style={
                     collection.accentColor
@@ -170,8 +165,8 @@ export async function AppSidebar() {
                   }
                 />
                 <span>{collection.name}</span>
-              </SidebarMenuButton>
-              <SidebarMenuBadge>{collection.itemCount}</SidebarMenuBadge>
+              </SidebarLink>
+              <SidebarMenuBadge className="text-muted-foreground">{collection.itemCount}</SidebarMenuBadge>
             </SidebarMenuItem>
           ))}
         </CollapsibleSection>
@@ -179,21 +174,9 @@ export async function AppSidebar() {
 
       <SidebarFooter className="gap-2 border-t border-border">
         {!user.isPro ? (
-          <div className="rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <Sparkles className="size-4 text-emerald-500" />
-              Upgrade to Pro
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Unlock AI features, unlimited items, and file uploads.
-            </p>
-            <Button
-              size="sm"
-              className="mt-3 w-full bg-emerald-600 text-white hover:bg-emerald-700"
-            >
-              Upgrade
-            </Button>
-          </div>
+          <PlanUsage
+            counts={{ items: itemStats.total, collections: collections.length }}
+          />
         ) : null}
 
         <SidebarMenu>

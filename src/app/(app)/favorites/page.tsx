@@ -50,7 +50,7 @@ export default async function FavoritesPage({
 
       {collections.total > 0 ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">
+          <h2 className="text-sm font-semibold">
             Collections
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -71,7 +71,7 @@ export default async function FavoritesPage({
 
       {items.length > 0 ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">Items</h2>
+          <h2 className="text-sm font-semibold">Items</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => (
               <ItemCard key={item.id} item={item} />

@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import {
   Boxes,
-  ChevronRight,
   FolderHeart,
   FolderOpen,
-  LayoutGrid,
-  List,
   Plus,
-  SlidersHorizontal,
   Star,
 } from "lucide-react";
 
@@ -17,6 +13,7 @@ import { CollectionCard } from "@/components/dashboard/collection-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ItemCard } from "@/components/dashboard/item-card";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { NewItemButton } from "@/components/items/new-item-button";
 import { PageLinks } from "@/components/page-links";
 import { Button } from "@/components/ui/button";
 import { getCollections } from "@/lib/db/collections";
@@ -35,6 +32,31 @@ interface DashboardPageProps {
     pinned?: string | string[];
     recent?: string | string[];
   }>;
+}
+
+/** What a new user sees instead of a page full of zeros. */
+function Welcome() {
+  return (
+    <div className="m-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        Your stash is empty
+      </h1>
+      <p className="text-muted-foreground">
+        Save the first thing you&apos;d hate to look for again: a snippet, a
+        command, a prompt, a note, a link or an image.
+      </p>
+      <div className="mt-3 flex flex-wrap justify-center gap-3">
+        <NewItemButton trigger={<Button variant="brand" size="lg" />}>
+          <Plus />
+          New Item
+        </NewItemButton>
+        <NewCollectionDialog trigger={<Button variant="outline" size="lg" />}>
+          <Plus />
+          New Collection
+        </NewCollectionDialog>
+      </div>
+    </div>
+  );
 }
 
 export default async function DashboardPage({
@@ -68,6 +90,15 @@ export default async function DashboardPage({
     recent: recent.page,
   };
 
+  if (itemStats.total === 0 && collections.length === 0) {
+    return (
+      <>
+        {query.signedIn ? <SignInNotification email={user.email} /> : null}
+        <Welcome />
+      </>
+    );
+  }
+
   const stats = [
     { label: "Items", value: itemStats.total, icon: Boxes },
     { label: "Collections", value: collections.length, icon: FolderOpen },
@@ -82,35 +113,7 @@ export default async function DashboardPage({
   return (
     <div className="flex flex-col gap-8">
       {query.signedIn ? <SignInNotification email={user.email} /> : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-            <span>Workspace</span>
-            <ChevronRight className="size-3" />
-            <span className="text-foreground">All Items</span>
-          </nav>
-          <div>
-            <h1 className="text-xl font-semibold">All Items</h1>
-            <p className="text-sm text-muted-foreground">
-              {itemStats.total} items across {collections.length} collections
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-2" disabled>
-            <SlidersHorizontal className="size-4" />
-            Filters
-          </Button>
-          <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
-            <Button variant="ghost" size="icon-sm" aria-label="Grid view" disabled>
-              <LayoutGrid className="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="List view" disabled>
-              <List className="size-4" />
-            </Button>
-          </div>
-        </div>
-      </div>
+      <h1 className="text-xl font-semibold">All Items</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((stat) => (
@@ -118,8 +121,57 @@ export default async function DashboardPage({
         ))}
       </div>
 
+      {pinned.total > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold">
+            Pinned Items
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {pinned.items.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
+          <PageLinks
+            path="/dashboard"
+            param="pinned"
+            params={pages}
+            listName="Pinned Items"
+            page={pinned.page}
+            pageCount={pinned.pageCount}
+          />
+        </section>
+      ) : null}
+
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">
+        <h2 className="text-sm font-semibold">
+          Recent Items
+        </h2>
+        {recent.total > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {recent.items.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="No items yet">
+            <NewItemButton trigger={<Button variant="brand" />}>
+              <Plus />
+              New Item
+            </NewItemButton>
+          </EmptyState>
+        )}
+        <PageLinks
+          path="/dashboard"
+          param="recent"
+          params={pages}
+          listName="Recent Items"
+          page={recent.page}
+          pageCount={recent.pageCount}
+        />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold">
           Recent Collections
         </h2>
         {recentCollections.total > 0 ? (
@@ -143,50 +195,6 @@ export default async function DashboardPage({
           listName="Recent Collections"
           page={recentCollections.page}
           pageCount={recentCollections.pageCount}
-        />
-      </section>
-
-      {pinned.total > 0 ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">
-            Pinned Items
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {pinned.items.map((item) => (
-              <ItemCard key={item.id} item={item} />
-            ))}
-          </div>
-          <PageLinks
-            path="/dashboard"
-            param="pinned"
-            params={pages}
-            listName="Pinned Items"
-            page={pinned.page}
-            pageCount={pinned.pageCount}
-          />
-        </section>
-      ) : null}
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">
-          Recent Items
-        </h2>
-        {recent.total > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {recent.items.map((item) => (
-              <ItemCard key={item.id} item={item} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState message="No items yet" />
-        )}
-        <PageLinks
-          path="/dashboard"
-          param="recent"
-          params={pages}
-          listName="Recent Items"
-          page={recent.page}
-          pageCount={recent.pageCount}
         />
       </section>
     </div>

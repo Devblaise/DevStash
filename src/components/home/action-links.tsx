@@ -13,8 +13,8 @@ export function GetStartedLink({ className }: ActionLinkProps) {
     <Link
       href="/register"
       className={cn(
-        buttonVariants(),
-        "group h-11 bg-emerald-500 px-5 text-base text-neutral-950 hover:bg-emerald-400",
+        buttonVariants({ variant: "brand" }),
+        "group h-11 px-5 text-base",
         className,
       )}
     >

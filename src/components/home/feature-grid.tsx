@@ -49,7 +49,7 @@ function EditorPicture() {
       <CodePreview
         code={EDITOR_SAMPLE}
         language="ts"
-        className="max-h-none min-w-0 flex-1 py-0 pl-5 whitespace-pre sm:text-sm"
+        className="max-h-none min-w-0 flex-1 border-y-0 pl-5 whitespace-pre sm:text-sm"
       />
     </div>
   );

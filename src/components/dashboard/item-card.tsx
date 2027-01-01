@@ -47,9 +47,11 @@ export function ItemCard({ item, showLastOpened = false }: ItemCardProps) {
         <h3 className="font-medium leading-snug">
           <OpenItemButton item={item} />
         </h3>
-        <p className="line-clamp-2 text-sm text-muted-foreground">
-          {item.description}
-        </p>
+        {item.description ? (
+          <p className="line-clamp-2 text-sm text-muted-foreground">
+            {item.description}
+          </p>
+        ) : null}
 
         {item.image ? (
           // Already small, and the optimizer can't use links that expire.
@@ -80,13 +82,13 @@ export function ItemCard({ item, showLastOpened = false }: ItemCardProps) {
             language={getCodeLanguage(type.id, item.language)}
           />
         ) : item.content ? (
-          <pre className="max-h-28 overflow-hidden whitespace-pre-wrap rounded-md bg-muted p-3 font-sans text-xs text-muted-foreground">
+          <pre className="max-h-26 overflow-hidden whitespace-pre-wrap rounded-md border-y-12 border-(--code-background) bg-(--code-background) px-3 font-sans text-xs text-muted-foreground">
             {item.content}
           </pre>
         ) : null}
 
         {item.tags.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
             {item.tags.map((tag) => (
               <Badge key={tag} variant="secondary" className="font-normal">
                 #{tag}
@@ -96,7 +98,7 @@ export function ItemCard({ item, showLastOpened = false }: ItemCardProps) {
         ) : null}
       </CardContent>
 
-      <CardFooter className="justify-between text-xs text-muted-foreground">
+      <CardFooter className="justify-between gap-3 bg-transparent py-2.5 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5">
           {collectionName ? (
             <>
