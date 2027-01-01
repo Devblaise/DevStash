@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Pin, Star } from "lucide-react";
+import { Copy, Download, Pencil, Pin, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import { setItemFavorite, setItemPinned } from "@/actions/items";
@@ -56,6 +56,17 @@ export function ItemActions({ item, onEdit, onDeleted }: ItemActionsProps) {
           onClick={() => copyText(copyValue)}
         >
           <Copy />
+        </Button>
+      ) : null}
+      {item.image ? (
+        <Button
+          variant="outline"
+          size="icon-lg"
+          aria-label="Download"
+          nativeButton={false}
+          render={<a href={item.image.downloadUrl} />}
+        >
+          <Download />
         </Button>
       ) : null}
       <Button

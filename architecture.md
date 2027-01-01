@@ -31,7 +31,8 @@ flowchart LR
 ```
 
 **Key decision:** reads happen in server components. The only API
-route is Better Auth's (`/api/auth/*`), and there are no Server Actions yet.
+route is Better Auth's (`/api/auth/*`), and changes go
+through the Server Actions in `src/actions/`.
 `context/coding-standards.md` reserves API routes for webhooks, uploads and
 third-party integrations.
 
@@ -289,7 +290,21 @@ flowchart TD
 The whole dashboard — main area, sidebar and top bar — reads from the database.
 Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
 
-Not built yet: file uploads, AI features and billing.
+Not built yet: uploads of files other than images, AI features and billing.
+
+### Image uploads
+
+Images are in Neon Object Storage, in a private bucket (`src/lib/storage.ts`).
+
+1. The browser makes a small version, and asks `startImageUpload()` for two links.
+2. It sends both files straight to storage, under `pending/<user>/`.
+3. `createItem()` copies them to `files/<user>/`, then checks the copies' type and
+   size, and creates the item. The copies are checked, not the originals, because
+   the upload links still work for a while.
+
+`toItemWithMeta()` turns the stored names into links that expire. A link stays the
+same all day, so browsers can reuse the image. Deleting an item or account also
+deletes its files.
 
 ---
 

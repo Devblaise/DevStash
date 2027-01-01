@@ -1,4 +1,5 @@
 import { Folder, Paperclip, Pin, Star } from "lucide-react";
+import Image from "next/image";
 
 import { CodePreview } from "@/components/code/code-preview";
 import { TypeIcon } from "@/components/dashboard/type-icon";
@@ -50,7 +51,20 @@ export function ItemCard({ item, showLastOpened = false }: ItemCardProps) {
           {item.description}
         </p>
 
-        {item.fileName ? (
+        {item.image ? (
+          // Already small, and the optimizer can't use links that expire.
+          <Image
+            src={item.image.thumbnailUrl}
+            alt=""
+            width={640}
+            height={360}
+            unoptimized
+            // Not lazily: these are small, a page has few, and one of them is
+            // often the largest thing on the screen when it opens.
+            loading="eager"
+            className="aspect-video w-full rounded-md bg-muted object-cover"
+          />
+        ) : item.fileName ? (
           <span className="flex items-center gap-1.5 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
             <Paperclip className="size-3.5 shrink-0" />
             <span className="truncate">{item.fileName}</span>

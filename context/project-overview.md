@@ -98,7 +98,7 @@ Full-text search across **content, tags, titles, and types**.
 | Language | TypeScript | [typescriptlang.org](https://www.typescriptlang.org) |
 | Database | Neon PostgreSQL | [neon.tech](https://neon.tech) |
 | ORM | Prisma | [prisma.io](https://www.prisma.io) |
-| File Storage | Cloudflare R2 | [developers.cloudflare.com/r2](https://developers.cloudflare.com/r2/) |
+| File Storage | Neon Object Storage | [neon.com/docs/storage](https://neon.com/docs/storage/overview) |
 | Caching | Redis *(optional)* | [redis.io](https://redis.io) |
 | CSS / UI | Tailwind CSS v4 + shadcn/ui | [tailwindcss.com](https://tailwindcss.com) · [ui.shadcn.com](https://ui.shadcn.com) |
 | Auth | Better Auth | [better-auth.com](https://www.better-auth.com) |
@@ -316,7 +316,7 @@ model RateLimit {
 graph TD
   Client["Next.js Client (React 19)"] <--> API["Next.js API Routes"]
   API --> DB[("Neon PostgreSQL")]
-  API --> R2[("Cloudflare R2")]
+  API --> Files[("Neon Object Storage")]
   API --> AI["OpenAI"]
   API --> Cache[("Redis (optional)")]
   API --> Pay["Stripe"]

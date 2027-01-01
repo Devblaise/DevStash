@@ -7,6 +7,7 @@ import { getCurrentUserId } from "@/lib/db/user";
 import type { Prisma } from "@/generated/prisma/client";
 import { getTypeSlug } from "@/lib/item-type-slug";
 import { prisma } from "@/lib/prisma";
+import { getDownloadUrl, getViewUrl } from "@/lib/storage";
 
 const RECENT_ITEMS_LIMIT = 10;
 const ITEMS_PER_PAGE = 24;
@@ -21,6 +22,8 @@ export interface ItemWithMeta {
   language: string | null;
   fileName: string | null;
   fileSize: number | null;
+  // Links that expire, for items with an uploaded image.
+  image: { url: string; thumbnailUrl: string; downloadUrl: string } | null;
   isFavorite: boolean;
   isPinned: boolean;
   updatedAt: Date;
@@ -43,6 +46,8 @@ export const itemSelect = {
   language: true,
   fileName: true,
   fileSize: true,
+  fileKey: true,
+  thumbnailKey: true,
   isFavorite: true,
   isPinned: true,
   updatedAt: true,
@@ -59,15 +64,36 @@ export const itemSelect = {
 type ItemRow = {
   collection: { name: string } | null;
   tags: { tag: { name: string } }[];
-} & Omit<ItemWithMeta, "collectionName" | "tags">;
+  fileKey: string | null;
+  thumbnailKey: string | null;
+} & Omit<ItemWithMeta, "collectionName" | "tags" | "image">;
 
-export function toItemWithMeta({
+async function getImageLinks(
+  fileKey: string | null,
+  thumbnailKey: string | null,
+  fileName: string | null,
+): Promise<ItemWithMeta["image"]> {
+  if (!fileKey || !thumbnailKey) return null;
+  // Made on this server, without asking the storage service.
+  const [url, thumbnailUrl, downloadUrl] = await Promise.all([
+    getViewUrl(fileKey),
+    getViewUrl(thumbnailKey),
+    getDownloadUrl(fileKey, fileName ?? "image"),
+  ]);
+  return { url, thumbnailUrl, downloadUrl };
+}
+
+/** Only for items already known to be the user's: it gives access to files. */
+export async function toItemWithMeta({
   collection,
   tags,
+  fileKey,
+  thumbnailKey,
   ...item
-}: ItemRow): ItemWithMeta {
+}: ItemRow): Promise<ItemWithMeta> {
   return {
     ...item,
+    image: await getImageLinks(fileKey, thumbnailKey, item.fileName),
     collectionName: collection?.name ?? null,
     tags: tags.map((link) => link.tag.name),
   };
@@ -81,7 +107,7 @@ export async function getPinnedItems(): Promise<ItemWithMeta[]> {
     select: itemSelect,
     orderBy: { updatedAt: "desc" },
   });
-  return rows.map(toItemWithMeta);
+  return Promise.all(rows.map(toItemWithMeta));
 }
 
 /** The most recently updated items for the current user. */
@@ -95,7 +121,7 @@ export async function getRecentItems(
     orderBy: { updatedAt: "desc" },
     take: limit,
   });
-  return rows.map(toItemWithMeta);
+  return Promise.all(rows.map(toItemWithMeta));
 }
 
 function containsText(text: string) {
@@ -173,7 +199,8 @@ export async function getItemPage(
     skip: (page - 1) * ITEMS_PER_PAGE,
     take: ITEMS_PER_PAGE,
   });
-  return { items: rows.map(toItemWithMeta), total, page, pageCount };
+  const items = await Promise.all(rows.map(toItemWithMeta));
+  return { items, total, page, pageCount };
 }
 
 export interface ItemStats {

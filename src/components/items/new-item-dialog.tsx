@@ -23,6 +23,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
+import { useImageUpload } from "@/hooks/use-image-upload";
 import type { ItemTypeSummary } from "@/lib/db/item-types";
 import { isCreatableType } from "@/lib/validation/items";
 
@@ -49,6 +50,7 @@ export function NewItemDialog({
     ({ id }) => pathname === `/collections/${id}`,
   );
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
+  const { progress, upload, cancel } = useImageUpload();
 
   function open() {
     setShowsLimit(isLimitReached);
@@ -56,6 +58,7 @@ export function NewItemDialog({
   }
 
   function close() {
+    cancel();
     setIsOpen(false);
     reset();
   }
@@ -88,8 +91,15 @@ export function NewItemDialog({
               defaultCollectionId={openCollection?.id}
               submitLabel="Create item"
               onChange={markDirty}
-              onSubmit={async (values) => {
-                const result = await createItem(typeId, values);
+              uploadProgress={progress}
+              onSubmit={async (values, image) => {
+                const uploaded = image ? await upload(image) : null;
+                if (uploaded && !uploaded.success) return uploaded.error;
+                const result = await createItem(
+                  typeId,
+                  values,
+                  uploaded?.data,
+                );
                 if (!result.success) return result.error;
                 toast.success(`${result.data.type.name} created`, {
                   description: result.data.title,
