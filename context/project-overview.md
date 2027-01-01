@@ -3,6 +3,9 @@
 > **Store Smarter. Build Faster.**
 > A centralized, AI-enhanced knowledge hub for code snippets, prompts, docs, commands, links & files.
 
+This is the product plan. Parts marked *(planned)* aren't built yet. For how the app works
+today, see `README.md` and `architecture.md`.
+
 ---
 
 ## 📌 The Problem
@@ -46,45 +49,48 @@ Every item belongs to one built-in type:
 | 💬 **Prompt** | AI prompts and templates |
 | 📝 **Note** | Markdown notes |
 | ⌨️ **Command** | Terminal / CLI commands |
-| 📄 **File** | Uploaded documents and templates |
+| 📄 **File** | Uploaded documents and templates *(planned)* |
 | 🖼️ **Image** | Uploaded images |
-| 🔗 **URL** | Saved links and references |
+| 🔗 **Link** | Saved links and references |
 
-> Custom item types are available to **Pro** users.
+> Custom item types for **Pro** users are *planned*.
 
 ### B) Collections
 
 Group items into collections — **mixed item types allowed**. Examples:
 
 - `React Patterns`
-- `Context Files`
+- `Terminal Commands`
 - `Python Snippets`
 
 ### C) Search
 
-Full-text search across **content, tags, titles, and types**.
+One search across **titles, descriptions, content, links, file names, languages, tags and types**.
 
 ### D) Authentication
 
 - Email + Password
 - GitHub OAuth
+- Password reset and sign-in emails
 
 ### E) Additional Features
 
 - ⭐ Favorites & pinned items
 - 🕘 Recently used
-- 📥 Import from files
-- ✍️ Markdown editor for text items
-- 📎 File uploads (images, docs, templates)
-- 📦 Export (JSON / ZIP)
+- 🖼️ Image uploads
+- ✍️ Code editor for snippets and commands
+- 📎 Uploads of docs and templates *(planned)*
+- ✍️ Markdown editor for text items *(planned)*
+- 📥 Import from files *(planned)*
+- 📦 Export (JSON / ZIP) *(planned)*
 - 🌙 Dark mode (default)
 
 ### F) AI Superpowers
 
-- 🏷️ Auto-tagging
-- 📋 AI summaries
-- 🔍 Explain Code
-- ⚡ Prompt optimization
+- ✏️ Draft a whole item from a short description
+- 🏷️ Suggest a type, title, description, language, tags and collection
+- ⚡ Improve content, including prompts
+- 🔍 Explain Code *(planned)*
 
 > AI features powered by **OpenAI (`gpt-6-luna`)**.
 
@@ -99,19 +105,21 @@ Full-text search across **content, tags, titles, and types**.
 | Database | Neon PostgreSQL | [neon.tech](https://neon.tech) |
 | ORM | Prisma | [prisma.io](https://www.prisma.io) |
 | File Storage | Neon Object Storage | [neon.com/docs/storage](https://neon.com/docs/storage/overview) |
-| Caching | Redis *(optional)* | [redis.io](https://redis.io) |
+| Caching | Redis *(optional, not used)* | [redis.io](https://redis.io) |
 | CSS / UI | Tailwind CSS v4 + shadcn/ui | [tailwindcss.com](https://tailwindcss.com) · [ui.shadcn.com](https://ui.shadcn.com) |
 | Auth | Better Auth | [better-auth.com](https://www.better-auth.com) |
 | AI | OpenAI | [platform.openai.com](https://platform.openai.com) |
 | Payments | Stripe | [stripe.com](https://stripe.com) |
+| Email | Resend | [resend.com](https://resend.com) |
 | Deployment | Vercel *(likely)* | [vercel.com](https://vercel.com) |
-| Monitoring | Sentry *(later)* | [sentry.io](https://sentry.io) |
+| Monitoring | Sentry *(planned)* | [sentry.io](https://sentry.io) |
 
 ---
 
 ## 🗃️ Data Model
 
-> Starting point — **expected to evolve**. The core domain models are below, followed by the Better Auth models.
+> The full schema is in `prisma/schema.prisma`, which is the source of truth.
+> `architecture.md` explains its rules.
 
 ### Entity Relationships
 
@@ -127,202 +135,18 @@ erDiagram
   Tag         ||--o{ ItemTag    : labels
 ```
 
-### Prisma Schema — Domain Models
-
-```prisma
-model User {
-  id                   String   @id @default(cuid())
-  name                 String
-  email                String   @unique
-  emailVerified        Boolean  @default(false)
-  image                String?
-  isPro                Boolean  @default(false)
-  stripeCustomerId     String?  @unique
-  stripeSubscriptionId String?  @unique
-  subscriptionStatus   String?
-  subscriptionRenewsAt DateTime?
-  subscriptionEndsAt   DateTime?
-
-  items                Item[]
-  itemTypes            ItemType[]
-  collections          Collection[]
-  tags                 Tag[]
-
-  // Better Auth relations
-  accounts             Account[]
-  sessions             Session[]
-
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-}
-
-model Item {
-  id          String   @id @default(cuid())
-  title       String
-  contentType String   // "text" | "file"
-  content     String?  // used for text-based types
-  fileUrl     String?
-  fileName    String?
-  fileSize    Int?
-  url         String?
-  description String?
-  language    String?  // e.g. "ts", "python" — for syntax highlighting
-  isFavorite  Boolean  @default(false)
-  isPinned    Boolean  @default(false)
-
-  userId       String
-  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  typeId       String
-  type         ItemType    @relation(fields: [typeId], references: [id])
-
-  collectionId String?
-  collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
-
-  tags         ItemTag[]
-
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([userId])
-  @@index([typeId])
-  @@index([collectionId])
-}
-
-model ItemType {
-  id       String   @id @default(cuid())
-  name     String
-  icon     String?
-  color    String?
-  isSystem Boolean  @default(false)
-
-  userId   String?  // null for built-in/system types
-  user     User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  items    Item[]
-
-  @@index([userId])
-}
-
-model Collection {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  isFavorite  Boolean  @default(false)
-
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  items       Item[]
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@unique([userId, name])
-  @@index([userId])
-}
-
-model Tag {
-  id     String    @id @default(cuid())
-  name   String
-
-  userId String
-  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  items  ItemTag[]
-
-  @@unique([userId, name]) // no duplicate tag names per user
-  @@index([userId])
-}
-
-model ItemTag {
-  itemId String
-  tagId  String
-
-  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([itemId, tagId])
-  @@index([tagId])
-}
-```
-
-### Prisma Schema — Better Auth Models
-
-> Required by [Better Auth](https://www.better-auth.com/docs/adapters/prisma). Field names are fixed by the library.
-
-```prisma
-model Account {
-  id                    String    @id @default(cuid())
-  accountId             String // provider's user id; the User id for "credential"
-  providerId            String // "credential" | "github"
-  accessToken           String?
-  refreshToken          String?
-  idToken               String?
-  accessTokenExpiresAt  DateTime?
-  refreshTokenExpiresAt DateTime?
-  scope                 String?
-  password              String? // scrypt hash, "credential" accounts only
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([providerId, accountId])
-  @@index([userId])
-}
-
-model Session {
-  id        String   @id @default(cuid())
-  token     String   @unique
-  expiresAt DateTime
-  ipAddress String?
-  userAgent String?
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([userId])
-}
-
-model Verification {
-  id         String   @id @default(cuid())
-  identifier String
-  value      String
-  expiresAt  DateTime
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([identifier])
-}
-
-// Counters live in the database because serverless instances share no memory.
-model RateLimit {
-  id          String @id @default(cuid())
-  key         String @unique
-  count       Int
-  lastRequest BigInt
-}
-```
-
 ---
 
 ## 🔌 Architecture
 
 ```mermaid
 graph TD
-  Client["Next.js Client (React 19)"] <--> API["Next.js API Routes"]
-  API --> DB[("Neon PostgreSQL")]
-  API --> Files[("Neon Object Storage")]
-  API --> AI["OpenAI"]
-  API --> Cache[("Redis (optional)")]
-  API --> Pay["Stripe"]
+  Client["Browser"] <--> App["Next.js: server components, Server Actions and API routes"]
+  App --> DB[("Neon PostgreSQL")]
+  App --> Files[("Neon Object Storage")]
+  App --> AI["OpenAI"]
+  App --> Pay["Stripe"]
+  App --> Mail["Resend"]
 ```
 
 ### 🔐 Auth Flow
@@ -340,10 +164,11 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  Content["Item Content"] --> Endpoint["API Route"]
+  Form["Item form"] --> Endpoint["API Route"]
   Endpoint --> OpenAI["OpenAI"]
-  OpenAI --> Output{{"Tags / Summary / Explain / Optimize"}}
-  Output --> UI["UI Update"]
+  OpenAI --> Output{{"Draft / Details / Improve"}}
+  Output --> Review["User accepts or undoes"]
+  Review --> Save["User saves the item"]
 ```
 
 ---
@@ -352,8 +177,10 @@ flowchart TD
 
 | Plan | Price | Limits | Features |
 | --- | --- | --- | --- |
-| **Free** | $0 | 50 items · 3 collections | Basic search, image uploads, no AI |
-| **Pro** | $8/mo · $72/yr | Unlimited | File uploads, custom types, AI features, export |
+| **Free** | €0 | 50 items · 3 collections | Search, image uploads, no AI |
+| **Pro** | €8/mo · €72/yr | Unlimited items and collections | AI help. *Planned:* file uploads, custom types, export |
+
+> Both plans include 50 MB of images.
 
 > Billing via **Stripe**, with webhooks syncing subscription state back to the `User` record.
 
@@ -401,7 +228,7 @@ git switch -c lesson-01-setup
 
 ## 🧭 Roadmap
 
-### MVP
+### MVP ✅
 - Items CRUD
 - Collections
 - Search
@@ -409,11 +236,13 @@ git switch -c lesson-01-setup
 - Free-tier limits
 
 ### Pro Phase
-- AI features
+- ✅ AI help for creating items
+- ✅ Image uploads
+- ✅ Billing & upgrade flow
+- Uploads of other files
+- AI explanations of saved code
 - Custom item types
-- File uploads
-- Export
-- Billing & upgrade flow
+- Import and export
 
 ### Future Enhancements
 - Shared collections
@@ -426,8 +255,8 @@ git switch -c lesson-01-setup
 
 ## 📌 Status
 
-- ✅ Planning complete
-- 🔜 Ready for environment setup & UI scaffolding
+- ✅ MVP, billing, image uploads and AI help are built
+- 🔜 The rest of the Pro phase, see the roadmap
 
 ---
 

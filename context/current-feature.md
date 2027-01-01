@@ -1,30 +1,6 @@
 # Current Feature
 
-**AI help for creating items** — Pro users can have AI write an item, fill in its details or improve its content.
-
-## Status
-
-Completed on `feature/ai-suggestions`.
-
-## Goals
-
-- "Draft" fills in the whole form from a short description.
-- "Suggest details" offers a type, title, description, language, tags and collection, accepted one by one or all at once, and one tip for making the content more reusable.
-- The home page shows all three with example scripts (`src/components/home/ai-section.tsx`), when AI is set up.
-- "Improve content" shows a better version to compare before using it. "Show me" beside the tip makes only that change.
-
-## Notes
-
-- How it works is under "AI help" in `architecture.md`.
-- Suggested tags and collections prefer the ones the user already has.
-- The model is `gpt-6-luna`: OpenAI shut down `gpt-5-nano` in December 2026 and names this as its replacement.
-- For testing without an OpenAI key, `OPENROUTER_API_KEY` uses free models through OpenRouter. They have a daily limit (50 requests, or 1,000 after buying 10 credits) and one per minute, and may keep what they are sent, so they are not for the live site.
-- Free users see a short notice about Pro. Without an API key, AI is hidden and the home page lists it as planned.
-- What looks like a password or key is hidden before text is sent, but not every secret can be recognized.
-- Links are described from their address only; the page isn't opened. Images get no suggestions.
-- Tested in a headless browser against a production build, with a stand-in for OpenAI: all three kinds of help, undo, editing, refusals and errors, the daily limit, a free user and phone width.
-- Also tried with real free models through OpenRouter: the answers were good, but most took 8 to 19 seconds, and requests fail when too many are sent within a minute.
-- Not tested: OpenAI itself.
+None. The latest work is at the end of the history below.
 
 ## History
 
@@ -71,3 +47,5 @@ Completed on `feature/ai-suggestions`.
 - **2026-12-31 — Image uploads (Completed)**: Images can be saved as items by choosing, dropping or pasting them, up to 5 MB each and 50 MB per user. The browser makes a small version for the cards and sends both straight to a private Neon bucket through links that expire; `storeImage()` then copies them to their final place and checks the copies. The drawer shows the full image with a download button, and the edit form can replace it. Deleting an item or account deletes its files. The `item_image_storage` migration adds the names in storage to `Item`. Build and lint pass; tested in a headless browser against a production build, including disguised files, full storage, simultaneous saves and one user attacking another's image. Not tested: Safari and Firefox. Before this runs on the live site, it needs `prisma migrate deploy`, its own `devstash-uploads` bucket and the four `AWS_...` settings. Known gap: nothing limits how many uploads a user can start.
 - **2027-01-01 — Pagination, home page and design (Completed)**: Dashboard sections and favorite collections have pages of 6, other lists of 12 (`src/lib/pagination.ts`), with page numbers in the address. The home page got a hero with drifting tiles, its own search section, a Free and Pro comparison and a footer. Signed-out pages show the form beside a picture of the app. The sidebar marks the current page and shows how much of the free plan is used. The Filters and grid/list buttons, which never worked, and the breadcrumb were removed.
 - **2027-01-01 — Stripe billing (Completed)**: Users can upgrade to Pro by month or year through Stripe Checkout from "Plan" on the profile page, and manage it on Stripe's billing page. A webhook keeps `isPro` right through renewals, failed payments and cancellations. Nobody can have two subscriptions, and deleting an account cancels its subscription. Prices are in euros, and `PRO_PRICES` in `src/lib/plan.ts` must equal the prices in Stripe; Stripe Tax is off. Tested in a headless browser against a production build with a real sandbox payment. Not tested: payment methods other than cards, and live mode.
+- **2027-01-01 — AI help for creating items (Completed)**: In the item form, Pro users can have AI write an item from a short description, suggest its details with one tip, or improve its content. Answers only change the form, with Undo. The routes in `src/app/api/ai/` allow 100 requests per user in 24 hours, and hide what looks like a password or key before sending, though not every secret can be recognized. Links are described from their address only, and images get no suggestions. The model is `gpt-6-luna`; `OPENROUTER_API_KEY` uses free models for testing, which have a daily limit and may keep what they are sent. Without a key, AI is hidden and the home page lists it as planned. Tested in a headless browser against a production build with a stand-in for OpenAI, and with real free models, where most answers took 8 to 19 seconds. Not tested: OpenAI itself.
+- **2027-01-01 — Documentation update (Completed)**: Brought `README.md`, `architecture.md` and `project-overview.md` up to date with the code: features, plans, setup, going live, pages, sign-in, how data is changed and known gaps. The overview now points to `prisma/schema.prisma` instead of repeating it. Fixed a code block in `coding-standards.md` that hid the rest of the file's formatting.
