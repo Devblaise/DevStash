@@ -26,6 +26,9 @@ export function getAuthErrorMessage({ status, code }: AuthError): string {
   if (code === "SESSION_EXPIRED") {
     return "For your security, sign out and back in, then try again within 10 minutes.";
   }
+  if (code === "SUBSCRIPTION_NOT_CANCELED") {
+    return "We couldn't cancel your Pro plan, so your account was not deleted. Please try again.";
+  }
   if (code === "INVALID_TOKEN") return INVALID_RESET_LINK_ERROR;
   return GENERIC_AUTH_ERROR;
 }

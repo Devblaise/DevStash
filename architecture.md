@@ -30,8 +30,8 @@ flowchart LR
   Client -.->|hydrates| Browser
 ```
 
-**Key decision:** reads happen in server components. The only API
-route is Better Auth's (`/api/auth/*`), and changes go
+**Key decision:** reads happen in server components. The API
+routes are Better Auth's (`/api/auth/*`) and two for Stripe, and changes go
 through the Server Actions in `src/actions/`.
 `context/coding-standards.md` reserves API routes for webhooks, uploads and
 third-party integrations.
@@ -144,6 +144,7 @@ flowchart TD
 | `db/item-types.ts` | `getItemTypes()` |
 | `db/collections.ts` | `getCollections()` |
 | `db/items.ts` | `getItemPage()` (one page of any filtered list), `getItemStats()` |
+| `db/billing.ts` | `startCheckout()`, `openBillingPortal()`, `syncSubscription()` |
 | `db/plan.ts` | `createWithinPlan()` — enforces the free plan's limits when creating |
 
 ### Scoping to the signed-in user
@@ -290,7 +291,7 @@ flowchart TD
 The whole dashboard — main area, sidebar and top bar — reads from the database.
 Nothing imports `src/lib/mock-data.ts` any more; it is kept for reference.
 
-Not built yet: uploads of files other than images, AI features and billing.
+Not built yet: uploads of files other than images, and AI features.
 
 ### Image uploads
 
@@ -305,6 +306,22 @@ Images are in Neon Object Storage, in a private bucket (`src/lib/storage.ts`).
 `toItemWithMeta()` turns the stored names into links that expire. A link stays the
 same all day, so browsers can reuse the image. Deleting an item or account also
 deletes its files.
+
+### Billing
+
+Payment details are only ever entered on Stripe's own pages.
+
+1. `createCheckout()` opens Stripe Checkout. Someone who already has a subscription
+   gets Stripe's billing page (the customer portal) instead, so nobody pays twice.
+2. Stripe reports every change to `/api/stripe/webhook`, which checks the signature.
+3. `syncSubscription()` asks Stripe for the current state and saves it on the `User`,
+   including `isPro`. It doesn't trust the event's contents, because events can come
+   late, twice or in the wrong order. A failure returns 500, so Stripe tries again.
+4. `/api/billing/return` does the same when someone comes back from Stripe, so the
+   page is right even before the webhook arrives.
+
+A late payment (`past_due`) keeps Pro while Stripe retries it. Deleting an account
+cancels the subscription first, and doesn't go ahead if that fails.
 
 ---
 

@@ -12,7 +12,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
-    "db:test": "tsx scripts/test-db.ts"
+    "db:test": "tsx scripts/test-db.ts",
+    "stripe:listen": "STRIPE_API_KEY=$(node --env-file=.env -p process.env.STRIPE_SECRET_KEY) stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,customer.deleted,invoice.paid,invoice.payment_failed --forward-to localhost:${PORT:-3000}/api/stripe/webhook"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
@@ -38,6 +39,7 @@
     "resend": "^6.51.3",
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
+    "stripe": "^23.4.0",
     "tailwind-merge": "^3.6.0",
     "tw-animate-css": "^1.4.0",
     "zod": "^4.6.7"

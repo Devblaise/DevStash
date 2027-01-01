@@ -1,40 +1,25 @@
 # Current Feature
 
-**Pagination** — Long lists are split into pages everywhere in the main area.
+**Stripe billing** — Users can pay for Pro, by month or by year, and manage it themselves.
 
 ## Status
 
-Completed on `feature/ui-polish`, not merged yet
+Completed on `feature/stripe-billing`
 
 ## Goals
 
-- Dashboard: Recent Collections, Pinned Items and Recent Items each have their own pages, 6 per page.
-- Favorites: collections have their own pages, 6 per page, next to those of the items.
-- Type, collection, Favorites, Recently Used and search pages show 12 items per page instead of 24.
+- "Plan" on the profile page: upgrade through Stripe Checkout, or open Stripe's billing page to change cards, see invoices or cancel.
+- A webhook keeps `isPro` right through renewals, failed payments and cancellations.
+- Nobody can have two subscriptions, and deleting an account cancels its subscription.
 
 ## Notes
 
-- Cards are in rows of 2 or 3, so 6 and 12 fill every row. Both sizes are in `src/lib/pagination.ts`.
-- The page numbers are in the address, e.g. `/dashboard?recent=2&pinned=2`, so Back, refresh and bookmarks work.
-- The sidebar still lists every collection, because it scrolls.
-
-## Also on this branch: Home page, second version
-
-Takes ideas from `context/features/homepage-mockup-spec.md`.
-
-- The hero shows scattered files and tabs drifting about, an arrow, and the same things tidy in DevStash. The tiles bounce off the sides, dodge the pointer and can be paused (`useFloatingTiles`).
-- The search demo moved from the hero to its own section. Images were added to the list of types.
-- New: links to Features and Pricing, a Free and Pro comparison with a monthly/yearly switch, a closing section and a full footer.
-- Left out on purpose: company logos, "Most Popular" and a separate AI section, because Pro and the AI features don't exist yet. Pro is marked "Coming soon".
-
-## Also on this branch: Sign-in and dashboard design
-
-- Signed-out pages show the form beside a picture of the app. GitHub comes first, also on `/register`. Passwords can be shown, and the length is stated up front.
-- The sidebar marks the current page and shows how much of the free plan is used, in place of an "Upgrade" button that did nothing.
-- The dashboard starts with pinned, then recent items, then collections. The totals take one line, and a new user sees a welcome instead of zeros.
-- Removed the Filters and grid/list buttons, which never worked, and the breadcrumb.
-- One green button per screen area: the `brand` button variant, dark on green because white on green was too faint (3.65:1). On phones the top bar has "New item"; "New Collection" is in the sidebar.
-- Card previews no longer cut a line of text in half, and tags line up at the bottom.
+- How it works is under "Billing" in `architecture.md`; the live setup is under "Payments" in `README.md`.
+- The prices in Stripe are in euros, so the site now shows € instead of $. What is shown (`PRO_PRICES` in `src/lib/plan.ts`) must equal the prices in Stripe.
+- Pro is sold as unlimited items and collections. The home page lists AI, files, custom types and export as planned.
+- Tax isn't calculated (Stripe Tax is off).
+- Tested in a headless browser against a production build with a real sandbox payment: upgrading, a failed renewal, canceling, a deleted customer, two tabs at once, an outdated tab, and deleting an account with a subscription.
+- Not tested: payment methods other than cards, and live mode.
 
 ## History
 
@@ -79,3 +64,4 @@ Takes ideas from `context/features/homepage-mockup-spec.md`.
 - **2026-12-31 — Home page (Completed)**: `/` is now a static home page with a searchable demo of sample items, the item types, the main features and the free plan (`src/components/home/`). The demo types example searches by itself until the visitor pauses it or takes over, and stops off screen (`useTypedSearches`, `useIsInView`). Sections rise into place with CSS scroll animations (the `reveal` utility in `globals.css`), so no animation library was added; with reduced motion nothing moves by itself. The sample code is highlighted on the server through `CodePreview`, which now accepts a `className`. Build and lint pass; the demo, the links, reduced motion, JavaScript switched off and widths from 320 to 1280 pixels were tested in a headless browser against a production build. Only Chromium was tested. Known gap: there is no preview image for shared links.
 - **2026-12-31 — Preview image (Completed)**: Links to DevStash now show a preview image in chats and on social media. `src/app/opengraph-image.tsx` draws it with Next's `ImageResponse` during the build, using Geist font files in `assets/fonts` (SIL Open Font License, included). The root layout sets `metadataBase` from `BETTER_AUTH_URL`, because these links must be complete addresses. Build and lint pass; the image and the tags on the home, sign-in and register pages were checked against a production build. Not tested on a real social site, which needs the live address.
 - **2026-12-31 — Image uploads (Completed)**: Images can be saved as items by choosing, dropping or pasting them, up to 5 MB each and 50 MB per user. The browser makes a small version for the cards and sends both straight to a private Neon bucket through links that expire; `storeImage()` then copies them to their final place and checks the copies. The drawer shows the full image with a download button, and the edit form can replace it. Deleting an item or account deletes its files. The `item_image_storage` migration adds the names in storage to `Item`. Build and lint pass; tested in a headless browser against a production build, including disguised files, full storage, simultaneous saves and one user attacking another's image. Not tested: Safari and Firefox. Before this runs on the live site, it needs `prisma migrate deploy`, its own `devstash-uploads` bucket and the four `AWS_...` settings. Known gap: nothing limits how many uploads a user can start.
+- **2027-01-01 — Pagination, home page and design (Completed)**: Dashboard sections and favorite collections have pages of 6, other lists of 12 (`src/lib/pagination.ts`), with page numbers in the address. The home page got a hero with drifting tiles, its own search section, a Free and Pro comparison and a footer. Signed-out pages show the form beside a picture of the app. The sidebar marks the current page and shows how much of the free plan is used. The Filters and grid/list buttons, which never worked, and the breadcrumb were removed.

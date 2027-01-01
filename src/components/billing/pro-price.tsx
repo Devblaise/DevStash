@@ -2,25 +2,23 @@
 
 import { useState } from "react";
 
-import { PRO_PRICES } from "@/lib/home-content";
+import { PRO_PRICES, type BillingInterval } from "@/lib/plan";
 
-type Billing = keyof typeof PRO_PRICES;
-
-const OPTIONS: { value: Billing; label: string }[] = [
+const OPTIONS: { value: BillingInterval; label: string }[] = [
   { value: "monthly", label: "Monthly" },
   { value: "yearly", label: "Yearly" },
 ];
 
 /** The price of Pro, with a switch between paying by month and by year. */
 export function ProPrice() {
-  const [billing, setBilling] = useState<Billing>("yearly");
+  const [billing, setBilling] = useState<BillingInterval>("yearly");
   const { perMonth, note } = PRO_PRICES[billing];
 
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div aria-live="polite">
         <p className="text-5xl font-semibold tracking-tighter tabular-nums">
-          ${perMonth}
+          {perMonth}
           <span className="ml-1 text-base font-normal tracking-normal text-muted-foreground">
             a month
           </span>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Boxes, FolderOpen } from "lucide-react";
 
+import { PlanSection } from "@/components/billing/plan-section";
+import { UpgradeNotification } from "@/components/billing/upgrade-notification";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TypeIcon } from "@/components/dashboard/type-icon";
 import { ChangePasswordDialog } from "@/components/profile/change-password-dialog";
@@ -15,7 +17,12 @@ import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Profile" };
 
-export default async function ProfilePage() {
+interface ProfilePageProps {
+  searchParams: Promise<{ upgraded?: string | string[] }>;
+}
+
+export default async function ProfilePage({ searchParams }: ProfilePageProps) {
+  const { upgraded } = await searchParams;
   const [user, userHasPassword, collections, itemStats, typeCounts] =
     await Promise.all([
       getCurrentUser(),
@@ -27,6 +34,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+      {upgraded ? <UpgradeNotification isPro={user.isPro} /> : null}
       <h1 className="text-xl font-semibold">Profile</h1>
 
       <Card>
@@ -48,6 +56,8 @@ export default async function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      <PlanSection />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold">Usage</h2>
@@ -100,6 +110,7 @@ export default async function ProfilePage() {
                 <h3 className="text-sm font-medium">Delete account</h3>
                 <p className="text-sm text-muted-foreground">
                   Permanently deletes your account and everything in it.
+                  {user.isPro ? " Your Pro plan ends right away." : null}
                 </p>
               </div>
               <DeleteAccountDialog email={user.email} />

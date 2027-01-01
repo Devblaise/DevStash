@@ -20,8 +20,14 @@ model User {
   emailVerified        Boolean @default(false)
   image                String?
   isPro                Boolean @default(false)
-  stripeCustomerId     String?
-  stripeSubscriptionId String?
+  stripeCustomerId     String? @unique
+  stripeSubscriptionId String? @unique
+
+  // Copied from Stripe by syncSubscription(), like isPro. Null without a
+  // subscription.
+  subscriptionStatus   String? // Stripe's name for it, e.g. "past_due"
+  subscriptionRenewsAt DateTime?
+  subscriptionEndsAt   DateTime? // only once it has been canceled
 
   items       Item[]
   itemTypes   ItemType[]
