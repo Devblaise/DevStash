@@ -12,14 +12,19 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
+import { getAiAccess } from "@/lib/ai";
 import { getCollections } from "@/lib/db/collections";
 import { getCurrentUser } from "@/lib/db/user";
 
 async function ItemDrawerWithCollections() {
-  const collections = await getCollections();
+  const [user, collections] = await Promise.all([
+    getCurrentUser(),
+    getCollections(),
+  ]);
   return (
     <ItemDrawer
       collections={collections.map(({ id, name }) => ({ id, name }))}
+      aiAccess={getAiAccess(user.isPro)}
     />
   );
 }

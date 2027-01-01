@@ -6,7 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 interface TextareaFieldProps {
   name: string;
   label: string;
-  defaultValue: string;
+  defaultValue?: string;
+  value?: string;
   error?: string;
   className?: string;
   spellCheck?: boolean;

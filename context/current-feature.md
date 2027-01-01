@@ -1,25 +1,30 @@
 # Current Feature
 
-**Stripe billing** — Users can pay for Pro, by month or by year, and manage it themselves.
+**AI help for creating items** — Pro users can have AI write an item, fill in its details or improve its content.
 
 ## Status
 
-Completed on `feature/stripe-billing`
+Completed on `feature/ai-suggestions`.
 
 ## Goals
 
-- "Plan" on the profile page: upgrade through Stripe Checkout, or open Stripe's billing page to change cards, see invoices or cancel.
-- A webhook keeps `isPro` right through renewals, failed payments and cancellations.
-- Nobody can have two subscriptions, and deleting an account cancels its subscription.
+- "Draft" fills in the whole form from a short description.
+- "Suggest details" offers a type, title, description, language, tags and collection, accepted one by one or all at once, and one tip for making the content more reusable.
+- The home page shows all three with example scripts (`src/components/home/ai-section.tsx`), when AI is set up.
+- "Improve content" shows a better version to compare before using it. "Show me" beside the tip makes only that change.
 
 ## Notes
 
-- How it works is under "Billing" in `architecture.md`; the live setup is under "Payments" in `README.md`.
-- The prices in Stripe are in euros, so the site now shows € instead of $. What is shown (`PRO_PRICES` in `src/lib/plan.ts`) must equal the prices in Stripe.
-- Pro is sold as unlimited items and collections. The home page lists AI, files, custom types and export as planned.
-- Tax isn't calculated (Stripe Tax is off).
-- Tested in a headless browser against a production build with a real sandbox payment: upgrading, a failed renewal, canceling, a deleted customer, two tabs at once, an outdated tab, and deleting an account with a subscription.
-- Not tested: payment methods other than cards, and live mode.
+- How it works is under "AI help" in `architecture.md`.
+- Suggested tags and collections prefer the ones the user already has.
+- The model is `gpt-6-luna`: OpenAI shut down `gpt-5-nano` in December 2026 and names this as its replacement.
+- For testing without an OpenAI key, `OPENROUTER_API_KEY` uses free models through OpenRouter. They have a daily limit (50 requests, or 1,000 after buying 10 credits) and one per minute, and may keep what they are sent, so they are not for the live site.
+- Free users see a short notice about Pro. Without an API key, AI is hidden and the home page lists it as planned.
+- What looks like a password or key is hidden before text is sent, but not every secret can be recognized.
+- Links are described from their address only; the page isn't opened. Images get no suggestions.
+- Tested in a headless browser against a production build, with a stand-in for OpenAI: all three kinds of help, undo, editing, refusals and errors, the daily limit, a free user and phone width.
+- Also tried with real free models through OpenRouter: the answers were good, but most took 8 to 19 seconds, and requests fail when too many are sent within a minute.
+- Not tested: OpenAI itself.
 
 ## History
 
@@ -65,3 +70,4 @@ Completed on `feature/stripe-billing`
 - **2026-12-31 — Preview image (Completed)**: Links to DevStash now show a preview image in chats and on social media. `src/app/opengraph-image.tsx` draws it with Next's `ImageResponse` during the build, using Geist font files in `assets/fonts` (SIL Open Font License, included). The root layout sets `metadataBase` from `BETTER_AUTH_URL`, because these links must be complete addresses. Build and lint pass; the image and the tags on the home, sign-in and register pages were checked against a production build. Not tested on a real social site, which needs the live address.
 - **2026-12-31 — Image uploads (Completed)**: Images can be saved as items by choosing, dropping or pasting them, up to 5 MB each and 50 MB per user. The browser makes a small version for the cards and sends both straight to a private Neon bucket through links that expire; `storeImage()` then copies them to their final place and checks the copies. The drawer shows the full image with a download button, and the edit form can replace it. Deleting an item or account deletes its files. The `item_image_storage` migration adds the names in storage to `Item`. Build and lint pass; tested in a headless browser against a production build, including disguised files, full storage, simultaneous saves and one user attacking another's image. Not tested: Safari and Firefox. Before this runs on the live site, it needs `prisma migrate deploy`, its own `devstash-uploads` bucket and the four `AWS_...` settings. Known gap: nothing limits how many uploads a user can start.
 - **2027-01-01 — Pagination, home page and design (Completed)**: Dashboard sections and favorite collections have pages of 6, other lists of 12 (`src/lib/pagination.ts`), with page numbers in the address. The home page got a hero with drifting tiles, its own search section, a Free and Pro comparison and a footer. Signed-out pages show the form beside a picture of the app. The sidebar marks the current page and shows how much of the free plan is used. The Filters and grid/list buttons, which never worked, and the breadcrumb were removed.
+- **2027-01-01 — Stripe billing (Completed)**: Users can upgrade to Pro by month or year through Stripe Checkout from "Plan" on the profile page, and manage it on Stripe's billing page. A webhook keeps `isPro` right through renewals, failed payments and cancellations. Nobody can have two subscriptions, and deleting an account cancels its subscription. Prices are in euros, and `PRO_PRICES` in `src/lib/plan.ts` must equal the prices in Stripe; Stripe Tax is off. Tested in a headless browser against a production build with a real sandbox payment. Not tested: payment methods other than cards, and live mode.

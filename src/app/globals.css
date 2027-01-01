@@ -183,3 +183,60 @@
     animation-range: 0 6rem;
   }
 }
+
+@keyframes demo-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes demo-show {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes demo-wait {
+  10%,
+  90% {
+    opacity: 1;
+  }
+}
+
+/* The steps of an example on the home page. They play once inside an element
+   with data-active, `--at` after it got that, and wait while it has
+   data-waiting. Without motion or JavaScript the end result is simply there. */
+@utility demo-type {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    [data-active] & {
+      animation: demo-type 1.2s steps(28) var(--at, 0s) both;
+    }
+    [data-waiting] & {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@utility demo-show {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    [data-active] & {
+      animation: demo-show 0.5s ease-out var(--at, 0s) both;
+    }
+    [data-waiting] & {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@utility demo-wait {
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    [data-active] & {
+      animation: demo-wait 1s linear var(--at, 0s);
+    }
+    [data-waiting] & {
+      animation-play-state: paused;
+    }
+  }
+}
