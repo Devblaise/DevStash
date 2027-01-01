@@ -10,6 +10,7 @@ import { sendPasswordResetEmail } from "@/lib/password-reset-email";
 import { prisma } from "@/lib/prisma";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 import { clearSignInAttempts, countSignInAttempt } from "@/lib/sign-in-limit";
+import { deleteUserFiles } from "@/lib/storage";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -109,7 +110,11 @@ export const auth = betterAuth({
   user: {
     // Items, collections, tags and sessions go too, through the database's
     // cascading deletes.
-    deleteUser: { enabled: true },
+    deleteUser: {
+      enabled: true,
+      // The database can't delete the files in storage.
+      afterDelete: async (user) => after(() => deleteUserFiles(user.id)),
+    },
     additionalFields: {
       // input: false stops anyone setting it at sign-up.
       isPro: { type: "boolean", defaultValue: false, input: false },

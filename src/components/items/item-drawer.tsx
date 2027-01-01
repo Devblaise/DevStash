@@ -21,6 +21,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
+import { useImageUpload } from "@/hooks/use-image-upload";
 import type { ItemWithMeta } from "@/lib/db/items";
 
 interface ItemDrawerProps {
@@ -58,8 +59,10 @@ export function ItemDrawer({ collections }: ItemDrawerProps) {
   const { item, isOpen, replaceItem, closeDrawer } = useItemDrawer();
   const [isEditing, setIsEditing] = useState(false);
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
+  const { progress, upload, cancel } = useImageUpload();
 
   function stopEditing() {
+    cancel();
     setIsEditing(false);
     reset();
   }
@@ -90,8 +93,15 @@ export function ItemDrawer({ collections }: ItemDrawerProps) {
                 item={item}
                 submitLabel="Save changes"
                 onChange={markDirty}
-                onSubmit={async (values) => {
-                  const result = await updateItem(item.id, values);
+                uploadProgress={progress}
+                onSubmit={async (values, image) => {
+                  const uploaded = image ? await upload(image, item.id) : null;
+                  if (uploaded && !uploaded.success) return uploaded.error;
+                  const result = await updateItem(
+                    item.id,
+                    values,
+                    uploaded?.data,
+                  );
                   if (!result.success) return result.error;
                   replaceItem(result.data);
                   toast.success("Changes saved");

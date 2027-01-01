@@ -1,15 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { createItem } from "@/actions/items";
 import { DiscardChangesDialog } from "@/components/items/discard-changes-dialog";
 import { ItemForm, type CollectionOption } from "@/components/items/item-form";
 import { PlanLimitNotice } from "@/components/plan-limit-notice";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +21,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
+import { useImageUpload } from "@/hooks/use-image-upload";
 import type { ItemTypeSummary } from "@/lib/db/item-types";
 import { isCreatableType } from "@/lib/validation/items";
 
@@ -31,12 +30,17 @@ interface NewItemDialogProps {
   collections: CollectionOption[];
   // The plan has no room for another item.
   isLimitReached: boolean;
+  // The button that opens the dialog, and what it shows.
+  trigger: ReactElement;
+  children: ReactNode;
 }
 
 export function NewItemDialog({
   itemTypes,
   collections,
   isLimitReached,
+  trigger,
+  children,
 }: NewItemDialogProps) {
   const types = itemTypes.filter((type) => isCreatableType(type.id));
   const [isOpen, setIsOpen] = useState(false);
@@ -49,6 +53,7 @@ export function NewItemDialog({
     ({ id }) => pathname === `/collections/${id}`,
   );
   const { markDirty, reset, guard, dialogProps } = useDiscardGuard();
+  const { progress, upload, cancel } = useImageUpload();
 
   function open() {
     setShowsLimit(isLimitReached);
@@ -56,6 +61,7 @@ export function NewItemDialog({
   }
 
   function close() {
+    cancel();
     setIsOpen(false);
     reset();
   }
@@ -67,14 +73,7 @@ export function NewItemDialog({
         open={isOpen}
         onOpenChange={(shouldOpen) => (shouldOpen ? open() : guard(close))}
       >
-        <DialogTrigger
-          render={
-            <Button className="w-full justify-start gap-2 bg-emerald-600 text-white hover:bg-emerald-700" />
-          }
-        >
-          <Plus className="size-4" />
-          New Item
-        </DialogTrigger>
+        <DialogTrigger render={trigger}>{children}</DialogTrigger>
         <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>New item</DialogTitle>
@@ -88,8 +87,15 @@ export function NewItemDialog({
               defaultCollectionId={openCollection?.id}
               submitLabel="Create item"
               onChange={markDirty}
-              onSubmit={async (values) => {
-                const result = await createItem(typeId, values);
+              uploadProgress={progress}
+              onSubmit={async (values, image) => {
+                const uploaded = image ? await upload(image) : null;
+                if (uploaded && !uploaded.success) return uploaded.error;
+                const result = await createItem(
+                  typeId,
+                  values,
+                  uploaded?.data,
+                );
                 if (!result.success) return result.error;
                 toast.success(`${result.data.type.name} created`, {
                   description: result.data.title,

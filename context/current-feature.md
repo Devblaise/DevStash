@@ -1,20 +1,40 @@
 # Current Feature
 
-**Preview image** — Links to DevStash show a picture when they are shared.
+**Pagination** — Long lists are split into pages everywhere in the main area.
 
 ## Status
 
-Completed
+Completed on `feature/ui-polish`, not merged yet
 
 ## Goals
 
-- A 1200 × 630 image with the name, the home page's headline and a sample command.
-- Works for the home, sign-in and register pages.
+- Dashboard: Recent Collections, Pinned Items and Recent Items each have their own pages, 6 per page.
+- Favorites: collections have their own pages, 6 per page, next to those of the items.
+- Type, collection, Favorites, Recently Used and search pages show 12 items per page instead of 24.
 
 ## Notes
 
-- The image is made during the build by `src/app/opengraph-image.tsx`.
-- `BETTER_AUTH_URL` must be the site's real address during the build, or the image's link is wrong. If it isn't set, Next.js uses the address Vercel provides.
+- Cards are in rows of 2 or 3, so 6 and 12 fill every row. Both sizes are in `src/lib/pagination.ts`.
+- The page numbers are in the address, e.g. `/dashboard?recent=2&pinned=2`, so Back, refresh and bookmarks work.
+- The sidebar still lists every collection, because it scrolls.
+
+## Also on this branch: Home page, second version
+
+Takes ideas from `context/features/homepage-mockup-spec.md`.
+
+- The hero shows scattered files and tabs drifting about, an arrow, and the same things tidy in DevStash. The tiles bounce off the sides, dodge the pointer and can be paused (`useFloatingTiles`).
+- The search demo moved from the hero to its own section. Images were added to the list of types.
+- New: links to Features and Pricing, a Free and Pro comparison with a monthly/yearly switch, a closing section and a full footer.
+- Left out on purpose: company logos, "Most Popular" and a separate AI section, because Pro and the AI features don't exist yet. Pro is marked "Coming soon".
+
+## Also on this branch: Sign-in and dashboard design
+
+- Signed-out pages show the form beside a picture of the app. GitHub comes first, also on `/register`. Passwords can be shown, and the length is stated up front.
+- The sidebar marks the current page and shows how much of the free plan is used, in place of an "Upgrade" button that did nothing.
+- The dashboard starts with pinned, then recent items, then collections. The totals take one line, and a new user sees a welcome instead of zeros.
+- Removed the Filters and grid/list buttons, which never worked, and the breadcrumb.
+- One green button per screen area: the `brand` button variant, dark on green because white on green was too faint (3.65:1). On phones the top bar has "New item"; "New Collection" is in the sidebar.
+- Card previews no longer cut a line of text in half, and tags line up at the bottom.
 
 ## History
 
@@ -58,3 +78,4 @@ Completed
 - **2026-12-31 — Free plan limits (Completed)**: Free users can create up to 50 items and 3 collections (`src/lib/plan.ts`); Pro users have no limits. `createWithinPlan()` in `src/lib/db/plan.ts` locks the user's row, counts and creates in one transaction, so saves sent at the same time can't pass the limit. At the limit, the "New item" and "New collection" dialogs show a message instead of the form, and a form that was already open keeps its text. Existing items and collections can still be edited and deleted, even above the limit. The top bar's button is behind `Suspense`, so the page doesn't wait for the collections. Build and lint pass; tested in a headless browser against a production build with five simultaneous saves, a Pro user, a user over the limit and phone width. Known gap: there is no way to upgrade yet.
 - **2026-12-31 — Home page (Completed)**: `/` is now a static home page with a searchable demo of sample items, the item types, the main features and the free plan (`src/components/home/`). The demo types example searches by itself until the visitor pauses it or takes over, and stops off screen (`useTypedSearches`, `useIsInView`). Sections rise into place with CSS scroll animations (the `reveal` utility in `globals.css`), so no animation library was added; with reduced motion nothing moves by itself. The sample code is highlighted on the server through `CodePreview`, which now accepts a `className`. Build and lint pass; the demo, the links, reduced motion, JavaScript switched off and widths from 320 to 1280 pixels were tested in a headless browser against a production build. Only Chromium was tested. Known gap: there is no preview image for shared links.
 - **2026-12-31 — Preview image (Completed)**: Links to DevStash now show a preview image in chats and on social media. `src/app/opengraph-image.tsx` draws it with Next's `ImageResponse` during the build, using Geist font files in `assets/fonts` (SIL Open Font License, included). The root layout sets `metadataBase` from `BETTER_AUTH_URL`, because these links must be complete addresses. Build and lint pass; the image and the tags on the home, sign-in and register pages were checked against a production build. Not tested on a real social site, which needs the live address.
+- **2026-12-31 — Image uploads (Completed)**: Images can be saved as items by choosing, dropping or pasting them, up to 5 MB each and 50 MB per user. The browser makes a small version for the cards and sends both straight to a private Neon bucket through links that expire; `storeImage()` then copies them to their final place and checks the copies. The drawer shows the full image with a download button, and the edit form can replace it. Deleting an item or account deletes its files. The `item_image_storage` migration adds the names in storage to `Item`. Build and lint pass; tested in a headless browser against a production build, including disguised files, full storage, simultaneous saves and one user attacking another's image. Not tested: Safari and Firefox. Before this runs on the live site, it needs `prisma migrate deploy`, its own `devstash-uploads` bucket and the four `AWS_...` settings. Known gap: nothing limits how many uploads a user can start.

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { CodeField } from "@/components/code/code-field";
+import { ImageField } from "@/components/items/image-field";
 import { TextareaField } from "@/components/textarea-field";
 import { Label } from "@/components/ui/label";
 import {
@@ -16,8 +17,9 @@ import { useAuthForm } from "@/hooks/use-auth-form";
 import { getCodeLanguage, isCodeType } from "@/lib/code-language";
 import type { ItemWithMeta } from "@/lib/db/items";
 import {
-  getItemSchema,
+  getItemFormSchema,
   getTypeFields,
+  TITLE_MAX_LENGTH,
   type ItemValues,
 } from "@/lib/validation/items";
 
@@ -34,8 +36,12 @@ interface ItemFormProps {
   // The collection chosen at first when creating an item.
   defaultCollectionId?: string;
   submitLabel: string;
-  // Returns an error message, or null when the item was saved.
-  onSubmit: (values: ItemValues) => Promise<string | null>;
+  // Returns an error message, or null when the item was saved. The image is
+  // the one that was chosen: always for a new item of a type that has one, and
+  // only to replace the old one when editing.
+  onSubmit: (values: ItemValues, image?: File) => Promise<string | null>;
+  // How much of the image is uploaded, from 0 to 1; null when not uploading.
+  uploadProgress?: number | null;
   onChange: () => void;
   // Shown above the fields, e.g. the type picker.
   children?: ReactNode;
@@ -48,18 +54,32 @@ export function ItemForm({
   defaultCollectionId = "",
   submitLabel,
   onSubmit,
+  uploadProgress = null,
   onChange,
   children,
 }: ItemFormProps) {
   const { fieldErrors, formError, isPending, handleSubmit } = useAuthForm(
-    getItemSchema(typeId),
-    onSubmit,
+    getItemFormSchema(typeId, item === undefined),
+    ({ image, ...values }) => onSubmit(values, image),
   );
   const fields = getTypeFields(typeId);
   // Kept here because the content moves between two kinds of field when the
   // type changes.
   const [content, setContent] = useState(item?.content ?? "");
   const [language, setLanguage] = useState(item?.language ?? "");
+  const [image, setImage] = useState<File | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  function chooseImage(file: File) {
+    setImage(file);
+    onChange();
+    const title = titleRef.current;
+    // Browsers call every copied picture "image.png", which says nothing.
+    if (title && !title.value.trim() && file.name !== "image.png") {
+      const name = file.name.replace(/\.[^.]+$/, "");
+      title.value = name.slice(0, TITLE_MAX_LENGTH);
+    }
+  }
 
   // Fields the type doesn't have are hidden, not removed, so switching type
   // and back keeps what was typed. The schema ignores them.
@@ -72,7 +92,19 @@ export function ItemForm({
       className="flex min-w-0 flex-col gap-4"
     >
       {children}
+      {fields.image ? (
+        <ImageField
+          file={image}
+          current={item}
+          onChoose={chooseImage}
+          onKeepCurrent={() => setImage(null)}
+          isDisabled={isPending}
+          progress={uploadProgress}
+          error={fieldErrors.image?.[0]}
+        />
+      ) : null}
       <FormField
+        ref={titleRef}
         name="title"
         label="Title"
         defaultValue={item?.title}

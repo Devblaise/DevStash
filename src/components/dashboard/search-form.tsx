@@ -66,7 +66,7 @@ export function SearchForm({ isMac }: SearchFormProps) {
         name="q"
         aria-label="Search"
         aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
-        placeholder="Search content, tags, titles & types…"
+        placeholder="Search your stash…"
         autoComplete="off"
         maxLength={SEARCH_MAX_LENGTH}
         className="pl-9 sm:pr-16"

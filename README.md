@@ -12,7 +12,7 @@ links — in one searchable workspace.
 
 Early development. The dashboard reads from a real PostgreSQL database, and users
 sign in with GitHub or an email and password. They can create, edit
-and search their items; file uploads and AI features are not implemented yet — see [Roadmap](#roadmap).
+and search their items; uploads of other files than images and AI features are not implemented yet — see [Roadmap](#roadmap).
 
 ## Stack
 
@@ -77,6 +77,13 @@ BETTER_AUTH_SECRET=""
 BETTER_AUTH_URL="http://localhost:3000"
 GITHUB_CLIENT_ID=""
 GITHUB_CLIENT_SECRET=""
+
+# Image storage, from Connect > Storage in the Neon Console. Each Neon branch has
+# its own keys, and needs a private bucket called "devstash-uploads".
+AWS_ENDPOINT_URL_S3=""
+AWS_REGION=""
+AWS_ACCESS_KEY_ID=""
+AWS_SECRET_ACCESS_KEY=""
 
 # Email. Without EMAIL_FROM, emails only reach the Resend account owner.
 RESEND_API_KEY=""
@@ -158,15 +165,16 @@ Built:
 
 - 🌙 Dark-mode dashboard with a collapsible, mobile-aware sidebar
 - 🗂️ Collections with real item counts and an accent colour derived from their dominant type
-- 📌 Pinned and recent items, with code previews, tags and file chips
+- 📌 Pinned and recent items in pages, with code previews, tags and file chips
 - 🧩 Seven item types — Snippet, Prompt, Note, Command, File, Image, Link
 - 🔐 GitHub and email sign-in, password reset and sign-in emails
 - ✍️ Creating, editing and deleting items and collections
+- 🖼️ Image uploads: choose, drop or paste, with small versions on the cards
 - 🔍 Search across titles, content, tags and types
 
 Not yet:
 
-- 📎 File uploads
+- 📎 Uploads of other files
 - 🤖 AI: auto-tagging, summaries, explain code, prompt optimisation
 - 💳 Billing
 

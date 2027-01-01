@@ -8,17 +8,16 @@ interface StatCardProps {
   icon: LucideIcon;
 }
 
+// One line high, so it doesn't push the items themselves down the page.
 export function StatCard({ label, value, icon: Icon }: StatCardProps) {
   return (
-    <Card>
-      <CardContent className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">{label}</span>
-          <span className="text-2xl font-semibold">{value}</span>
-        </div>
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-          <Icon className="size-5" />
-        </div>
+    <Card size="sm">
+      <CardContent className="flex items-center gap-2 text-muted-foreground">
+        <Icon className="size-4 shrink-0 max-sm:hidden" />
+        <span className="min-w-0 truncate max-sm:text-xs">{label}</span>
+        <span className="ml-auto text-base font-semibold text-foreground tabular-nums">
+          {value}
+        </span>
       </CardContent>
     </Card>
   );

@@ -44,6 +44,10 @@ model Item {
   fileUrl     String?
   fileName    String?
   fileSize    Int?
+  // Names in Neon Object Storage; null for items without an uploaded file.
+  fileKey       String?
+  thumbnailKey  String?
+  thumbnailSize Int?
   url         String?
   description String?
   language    String? // e.g. "ts", "python" — for syntax highlighting

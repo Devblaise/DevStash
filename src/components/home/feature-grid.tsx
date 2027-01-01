@@ -49,7 +49,7 @@ function EditorPicture() {
       <CodePreview
         code={EDITOR_SAMPLE}
         language="ts"
-        className="max-h-none min-w-0 flex-1 py-0 pl-5 whitespace-pre sm:text-sm"
+        className="max-h-none min-w-0 flex-1 border-y-0 pl-5 whitespace-pre sm:text-sm"
       />
     </div>
   );
@@ -89,7 +89,7 @@ function KeyPicture({ label }: { label: string }) {
 
 export function FeatureGrid() {
   return (
-    <section className="border-t border-border">
+    <section id="features" className="scroll-mt-16 border-t border-border">
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
         <h2 className="reveal max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           Quick to save, quicker to get back

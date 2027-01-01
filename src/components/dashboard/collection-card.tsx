@@ -13,9 +13,9 @@ export function CollectionCard({ collection }: CollectionCardProps) {
   const { accentColor, types } = collection;
 
   return (
-    <Link href={`/collections/${collection.id}`} className="block min-w-0">
+    <Link href={`/collections/${collection.id}`} className="block min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
       <Card
-        className="border-l-2 transition-colors hover:border-emerald-600/50"
+        className="border-l-2 transition-colors hover:bg-muted/40"
         style={accentColor ? { borderLeftColor: accentColor } : undefined}
       >
         <CardContent className="flex items-center gap-3">
@@ -40,23 +40,21 @@ export function CollectionCard({ collection }: CollectionCardProps) {
             <p className="truncate text-sm text-muted-foreground">
               {collection.description}
             </p>
-            {types.length > 0 ? (
-              <div className="mt-1.5 flex items-center gap-1.5">
-                {types.map((type) => (
-                  <TypeIcon
-                    key={type.id}
-                    name={type.icon ?? ""}
-                    color={type.color ?? undefined}
-                    className="size-3.5"
-                  />
-                ))}
-              </div>
-            ) : null}
+            <div className="mt-1.5 flex items-center gap-1.5">
+              {types.map((type) => (
+                <TypeIcon
+                  key={type.id}
+                  name={type.icon ?? ""}
+                  color={type.color ?? undefined}
+                  className="size-3.5"
+                />
+              ))}
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                {collection.itemCount}{" "}
+                {collection.itemCount === 1 ? "item" : "items"}
+              </span>
+            </div>
           </div>
-
-          <span className="shrink-0 text-sm text-muted-foreground">
-            {collection.itemCount} {collection.itemCount === 1 ? "item" : "items"}
-          </span>
         </CardContent>
       </Card>
     </Link>

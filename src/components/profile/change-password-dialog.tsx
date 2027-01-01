@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { FormError } from "@/components/auth/form-error";
-import { FormField } from "@/components/auth/form-field";
+import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +18,7 @@ import {
 import { useAuthForm } from "@/hooks/use-auth-form";
 import { authClient } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
-import { changePasswordSchema } from "@/lib/validation/auth";
+import { changePasswordSchema, PASSWORD_HINT } from "@/lib/validation/auth";
 
 interface ChangePasswordFormProps {
   onChanged: () => void;
@@ -49,24 +49,22 @@ function ChangePasswordForm({ onChanged }: ChangePasswordFormProps) {
       onSubmit={handleSubmit}
       className="flex flex-col gap-4"
     >
-      <FormField
+      <PasswordField
         name="currentPassword"
         label="Current password"
-        type="password"
         autoComplete="current-password"
         error={fieldErrors.currentPassword?.[0]}
       />
-      <FormField
+      <PasswordField
         name="password"
         label="New password"
-        type="password"
         autoComplete="new-password"
+        hint={PASSWORD_HINT}
         error={fieldErrors.password?.[0]}
       />
-      <FormField
+      <PasswordField
         name="confirmPassword"
         label="Confirm new password"
-        type="password"
         autoComplete="new-password"
         error={fieldErrors.confirmPassword?.[0]}
       />

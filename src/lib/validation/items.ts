@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const TITLE_MAX_LENGTH = 200;
+export const TITLE_MAX_LENGTH = 200;
 const DESCRIPTION_MAX_LENGTH = 500;
 const CONTENT_MAX_LENGTH = 50_000;
 const LANGUAGE_MAX_LENGTH = 30;
@@ -12,22 +12,25 @@ interface TypeFields {
   content: boolean;
   language: boolean;
   url: boolean;
+  image: boolean;
 }
 
-// The built-in types a user can create, by id. File and Image are missing
-// because they need uploads.
+// The built-in types a user can create, by id. File is missing because
+// only images can be uploaded so far.
 const FIELDS_BY_TYPE = new Map<string, TypeFields>([
-  ["type_snippet", { content: true, language: true, url: false }],
-  ["type_prompt", { content: true, language: false, url: false }],
-  ["type_note", { content: true, language: false, url: false }],
-  ["type_command", { content: true, language: true, url: false }],
-  ["type_url", { content: false, language: false, url: true }],
+  ["type_snippet", { content: true, language: true, url: false, image: false }],
+  ["type_prompt", { content: true, language: false, url: false, image: false }],
+  ["type_note", { content: true, language: false, url: false, image: false }],
+  ["type_command", { content: true, language: true, url: false, image: false }],
+  ["type_image", { content: false, language: false, url: false, image: true }],
+  ["type_url", { content: false, language: false, url: true, image: false }],
 ]);
 
 const NO_EXTRA_FIELDS: TypeFields = {
   content: false,
   language: false,
   url: false,
+  image: false,
 };
 
 export function isCreatableType(typeId: string): boolean {
@@ -132,3 +135,26 @@ export function getItemSchema(typeId: string) {
 }
 
 export type ItemValues = z.output<ReturnType<typeof getItemSchema>>;
+
+// An empty file input gives a file without a name or content.
+const imageFile = z.custom<File>(
+  (value) => value instanceof File && value.size > 0,
+  "Choose an image.",
+);
+
+const optionalImageFile = z
+  .unknown()
+  .transform((value) =>
+    value instanceof File && value.size > 0 ? value : undefined,
+  );
+
+/**
+ * The same schema for the form, which also holds the chosen image. The file is
+ * uploaded separately, so the server never gets it with the other fields.
+ */
+export function getItemFormSchema(typeId: string, isNew: boolean) {
+  const image = isNew ? imageFile : optionalImageFile;
+  return getItemSchema(typeId).extend({
+    image: getTypeFields(typeId).image ? image : notApplicable,
+  });
+}

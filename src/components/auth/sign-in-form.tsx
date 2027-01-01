@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { FormError } from "@/components/auth/form-error";
 import { FormField } from "@/components/auth/form-field";
+import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { useAuthForm } from "@/hooks/use-auth-form";
 import { authClient, SIGNED_IN_URL } from "@/lib/auth-client";
@@ -46,19 +47,20 @@ export function SignInForm({ initialError }: SignInFormProps) {
         autoComplete="email"
         error={fieldErrors.email?.[0]}
       />
-      <FormField
+      <PasswordField
         name="password"
         label="Password"
-        type="password"
         autoComplete="current-password"
         error={fieldErrors.password?.[0]}
+        labelEnd={
+          <Link
+            href="/forgot-password"
+            className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Forgot password?
+          </Link>
+        }
       />
-      <Link
-        href="/forgot-password"
-        className="self-end text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-      >
-        Forgot password?
-      </Link>
       <FormError message={formError} />
       <SubmitButton
         label="Sign in"

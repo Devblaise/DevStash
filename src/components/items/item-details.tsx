@@ -1,4 +1,5 @@
 import { Calendar, Folder, Paperclip } from "lucide-react";
+import Image from "next/image";
 
 import { CodeViewer } from "@/components/code/code-viewer";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,18 @@ export function ItemDetails({ item }: ItemDetailsProps) {
             </pre>
           )}
         </section>
+      ) : null}
+
+      {item.image ? (
+        // The real width and height aren't known until it has loaded.
+        <Image
+          src={item.image.url}
+          alt={item.title}
+          width={0}
+          height={0}
+          unoptimized
+          className="h-auto max-h-[70svh] min-h-24 w-full rounded-lg border border-border bg-muted object-contain"
+        />
       ) : null}
 
       {item.fileName ? (

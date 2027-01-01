@@ -4,15 +4,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function DashboardLoading() {
   return (
     <div role="status" aria-label="Loading" className="flex flex-col gap-8">
-      <Skeleton className="h-16 w-56" />
+      <Skeleton className="h-7 w-32" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-22 rounded-xl" />
+          <Skeleton key={index} className="h-12 rounded-xl" />
         ))}
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="h-24 rounded-xl" />
+          <Skeleton key={index} className="h-64 rounded-xl" />
         ))}
       </div>
     </div>

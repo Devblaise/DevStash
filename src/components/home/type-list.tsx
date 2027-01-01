@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { TypeIcon } from "@/components/dashboard/type-icon";
 import { TYPE_DESCRIPTIONS } from "@/lib/home-content";
@@ -15,15 +16,16 @@ export function TypeList() {
           {TYPE_DESCRIPTIONS.map(({ type, usualPlace, description }) => (
             <li
               key={type.id}
+              style={{ "--type": type.color } as CSSProperties}
               className="reveal group grid gap-x-8 gap-y-2 border-t border-border py-6 md:grid-cols-[5fr_auto_7fr] md:items-center"
             >
               <span className="text-muted-foreground">{usualPlace}</span>
               <ArrowRight
                 aria-hidden="true"
-                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 max-md:hidden motion-reduce:transition-none"
+                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-(--type) max-md:hidden motion-reduce:transition-none"
               />
               <div className="flex items-start gap-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card ring-1 ring-foreground/10">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-(--type)/12 ring-1 ring-(--type)/30">
                   <TypeIcon
                     name={type.icon}
                     color={type.color}

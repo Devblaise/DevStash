@@ -1,13 +1,25 @@
 "use server";
 
+import { after } from "next/server";
 import { z } from "zod";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { itemSelect, toItemWithMeta, type ItemWithMeta } from "@/lib/db/items";
-import { createWithinPlan } from "@/lib/db/plan";
+import {
+  createWithinPlan,
+  lockUser,
+  requireStorageSpace,
+} from "@/lib/db/plan";
+import { storeImage, type StoredImage } from "@/lib/image-storage";
 import { prisma } from "@/lib/prisma";
 import { ActionError, runForUser } from "@/lib/run-action";
-import { getItemSchema, isCreatableType } from "@/lib/validation/items";
+import { deleteFiles } from "@/lib/storage";
+import { uploadedImageSchema } from "@/lib/validation/images";
+import {
+  getItemSchema,
+  getTypeFields,
+  isCreatableType,
+} from "@/lib/validation/items";
 import type { ActionResult } from "@/types/actions";
 
 // Also used for someone else's item, so it doesn't reveal that the id exists.
@@ -55,9 +67,30 @@ function connectTags(userId: string, names: string[]) {
   };
 }
 
+function getFileKeys(
+  item: { fileKey: string | null; thumbnailKey: string | null } | null,
+): string[] {
+  return [item?.fileKey, item?.thumbnailKey].filter((key) => key != null);
+}
+
+/** Runs `save`, and deletes the stored image again if that fails. */
+async function keepImageIfSaved<T>(
+  image: StoredImage | null,
+  save: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await save();
+  } catch (error) {
+    if (image) after(() => deleteFiles([image.fileKey, image.thumbnailKey]));
+    throw error;
+  }
+}
+
+/** Images also need `upload`: what uploadImage() returned in the browser. */
 export async function createItem(
   typeId: string,
   values: unknown,
+  upload?: unknown,
 ): Promise<ActionResult<ItemWithMeta>> {
   return runForUser(async (userId) => {
     const validTypeId = idSchema.refine(isCreatableType).parse(typeId);
@@ -65,29 +98,63 @@ export async function createItem(
       getItemSchema(validTypeId).parse(values);
     await requireOwnCollection(userId, collectionId);
 
-    const item = await createWithinPlan(userId, "items", async (tx) => {
-      await createMissingTags(tx, userId, tags);
-      return tx.item.create({
-        data: {
-          ...fields,
-          contentType: "text",
-          user: { connect: { id: userId } },
-          type: { connect: { id: validTypeId } },
-          collection: collectionId
-            ? { connect: { id: collectionId } }
-            : undefined,
-          tags: connectTags(userId, tags),
-        },
-        select: itemSelect,
-      });
-    });
+    const image = getTypeFields(validTypeId).image
+      ? await storeImage(userId, uploadedImageSchema.parse(upload))
+      : null;
+
+    const item = await keepImageIfSaved(image, () =>
+      createWithinPlan(userId, "items", async (tx) => {
+        if (image) {
+          const size = image.fileSize + image.thumbnailSize;
+          await requireStorageSpace(tx, userId, size);
+        }
+        await createMissingTags(tx, userId, tags);
+        return tx.item.create({
+          data: {
+            ...fields,
+            ...image,
+            contentType: image ? "file" : "text",
+            user: { connect: { id: userId } },
+            type: { connect: { id: validTypeId } },
+            collection: collectionId
+              ? { connect: { id: collectionId } }
+              : undefined,
+            tags: connectTags(userId, tags),
+          },
+          select: itemSelect,
+        });
+      }),
+    );
     return toItemWithMeta(item);
   }, RUN_OPTIONS);
 }
 
+/**
+ * Checks that the new image fits, and returns the names of the old files. The
+ * lock comes first, so of two replacements sent at the same time the second
+ * finds the first one's files, and none are left behind.
+ */
+async function prepareReplacement(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  itemId: string,
+  image: StoredImage,
+): Promise<string[]> {
+  await lockUser(tx, userId);
+  const size = image.fileSize + image.thumbnailSize;
+  await requireStorageSpace(tx, userId, size, itemId);
+  const old = await tx.item.findFirst({
+    where: { id: itemId, userId },
+    select: { fileKey: true, thumbnailKey: true },
+  });
+  return getFileKeys(old);
+}
+
+/** `upload` replaces the image: what uploadImage() returned in the browser. */
 export async function updateItem(
   itemId: string,
   values: unknown,
+  upload?: unknown,
 ): Promise<ActionResult<ItemWithMeta>> {
   return runForUser(async (userId) => {
     const id = idSchema.parse(itemId);
@@ -103,34 +170,53 @@ export async function updateItem(
     ).parse(values);
     await requireOwnCollection(userId, collectionId);
 
-    const [, , , item] = await prisma.$transaction([
-      // First, because it locks the item: a second save sent at the same time
-      // waits here, instead of adding the same tags twice and failing.
-      prisma.item.update({
-        where: { id, userId },
-        data: {
-          ...fields,
-          collection: collectionId
-            ? { connect: { id: collectionId } }
-            : { disconnect: true },
-        },
-        select: { id: true },
+    const image =
+      getTypeFields(existing.typeId).image && upload !== undefined
+        ? await storeImage(userId, uploadedImageSchema.parse(upload))
+        : null;
+
+    const { item, oldKeys } = await keepImageIfSaved(image, () =>
+      prisma.$transaction(async (tx) => {
+        const oldKeys = image
+          ? await prepareReplacement(tx, userId, id, image)
+          : [];
+        // Before the tags, because it locks the item: a second save sent at the
+        // same time waits here, instead of adding the same tags twice and
+        // failing.
+        await tx.item.update({
+          where: { id, userId },
+          data: {
+            ...fields,
+            ...image,
+            collection: collectionId
+              ? { connect: { id: collectionId } }
+              : { disconnect: true },
+          },
+          select: { id: true },
+        });
+        await createMissingTags(tx, userId, tags);
+        await tx.itemTag.deleteMany({ where: { itemId: id, item: { userId } } });
+        const item = await tx.item.update({
+          where: { id, userId },
+          data: { tags: connectTags(userId, tags) },
+          select: itemSelect,
+        });
+        return { item, oldKeys };
       }),
-      createMissingTags(prisma, userId, tags),
-      prisma.itemTag.deleteMany({ where: { itemId: id, item: { userId } } }),
-      prisma.item.update({
-        where: { id, userId },
-        data: { tags: connectTags(userId, tags) },
-        select: itemSelect,
-      }),
-    ]);
+    );
+    if (oldKeys.length > 0) after(() => deleteFiles(oldKeys));
     return toItemWithMeta(item);
   }, RUN_OPTIONS);
 }
 
 export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   return runForUser(async (userId) => {
-    await prisma.item.delete({ where: { id: idSchema.parse(itemId), userId } });
+    const deleted = await prisma.item.delete({
+      where: { id: idSchema.parse(itemId), userId },
+      select: { fileKey: true, thumbnailKey: true },
+    });
+    const keys = getFileKeys(deleted);
+    if (keys.length > 0) after(() => deleteFiles(keys));
     return null;
   }, RUN_OPTIONS);
 }

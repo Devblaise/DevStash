@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
+import { GitHubSignInButton } from "@/components/auth/github-sign-in-button";
+import { OrDivider } from "@/components/auth/or-divider";
 import { RegisterForm } from "@/components/auth/register-form";
 import { isEmailPasswordEnabled } from "@/lib/auth";
 import { getSession } from "@/lib/db/user";
@@ -18,6 +20,8 @@ export default async function RegisterPage() {
       title="Create an account"
       description="Keep your developer knowledge in one place."
     >
+      <GitHubSignInButton />
+      <OrDivider />
       <RegisterForm />
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
